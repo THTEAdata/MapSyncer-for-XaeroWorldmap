@@ -1,9 +1,9 @@
 # MapSyncer 更新日志
 
-## v1.0.4（2026-12-03）— Paper 26.3 服务端支持
+## v1.0.4beta3（2026-12-03）— Paper 服务端支持（26.1 / 26.2 / 26.3）
 
-### 新增 Paper 服务端（`mc-26.3:paper`）
-- 与 Fabric / NeoForge 并列的第三种服务端实现：服务端直接读取 `r.*.mca` 生成 Xaero 缓存，再通过插件消息把瓦片同步给客户端，客户端模组无需更换
+### 新增 Paper 服务端（`mc-26.1:paper` / `mc-26.2:paper` / `mc-26.3:paper`）
+- 三个 MC 版本各自独立模块，与 Fabric / NeoForge 并列的第三种服务端实现（Paper 26.1 对应服务端 26.1.2，26.2 对应 26.2，26.3 对应 26.3）：服务端直接读取 `r.*.mca` 生成 Xaero 缓存，再通过插件消息把瓦片同步给客户端，客户端模组无需更换
 - 复用上游 `libs/core`、`libs/platform-api`、`libs/common`、`libs/mc-26` 的服务端逻辑，仅补 Paper 平台层（`Platform` / `NetworkHandler` / 插件入口）
 - 编译期直接链接 Paper 服务端的 `net.minecraft.*`，不需要 paperweight 重映射；`fetchPaperServer` 任务用 `paperclip.patchonly` 自动解包 Paper jar 与依赖
 - 新增命令：`generate all|<维度>`、`selftest`、`status`、`syncnow`、`reload`；缓存输出到服务器根目录 `server_map_cache/`
