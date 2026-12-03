@@ -94,7 +94,7 @@ Tab 补全覆盖全部子命令、维度名、`--force`、半径与增量参数�
 
 Paper 26.1 对应服务端版本为 `26.1.2`。
 
-仅在 Paper 26.3 做过实机验证；26.1 / 26.2 为编译通过、尚未实机测试。发布文件名带 `-data` 后缀，用于区分本仓库构建产物。
+Paper 26.1 / 26.2 / 26.3 均已在对应服务端实机验证（加载、生成缓存、自检）。发布文件名带 `-data` 后缀，用于区分本仓库构建产物。
 
 缓存输出在服务器根目录 `server_map_cache/`（`null` 主世界 / `DIM-1` 下界 / `DIM1` 末地，洞穴层在 `caves/<layer>/`）。构建方式见 [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md)：`scripts/fastbuild/build-paper-26.3.sh`（Windows 用同名 `.bat`），需要 JDK 25。
 

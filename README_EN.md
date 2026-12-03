@@ -59,7 +59,7 @@ This release centers on **multi-layer cave rendering + auto-sync system + multi-
 
 ### Paper server
 
-Since 26.3 a Paper plugin is available (module `mc-26.3:paper`; 26.1 / 26.2 have their own `mc-26.1:paper` / `mc-26.2:paper`). Paper 26.1 corresponds to server 26.1.2., alongside the Fabric / NeoForge server implementations. The server reads `r.*.mca` directly, generates Xaero-format cache and pushes it over plugin messaging; clients keep using the same mod.
+A Paper plugin is available alongside the Fabric / NeoForge server implementations: `mc-26.3:paper`, `mc-26.2:paper` and `mc-26.1:paper` (Paper 26.1 corresponds to server 26.1.2). All three were verified on their own Paper servers (plugin load, cache generation, self-test). The server reads `r.*.mca` directly, generates Xaero-format cache and pushes it over plugin messaging; clients keep using the same mod.
 
 | Command | Description |
 |---------|-------------|
