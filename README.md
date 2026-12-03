@@ -87,6 +87,8 @@
 
 Paper 26.1 对应服务端版本为 `26.1.2`。
 
+仅在 Paper 26.3 做过实机验证；26.1 / 26.2 为编译通过、尚未实机测试。发布文件名带 `-data` 后缀，用于区分本仓库构建产物。
+
 缓存输出在服务器根目录 `server_map_cache/`（`null` 主世界 / `DIM-1` 下界 / `DIM1` 末地，洞穴层在 `caves/<layer>/`）。构建方式见 [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md)：`scripts/fastbuild/build-paper-26.3.sh`（Windows 用同名 `.bat`），需要 JDK 25。
 
 ### 客户端依赖
