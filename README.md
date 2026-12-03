@@ -59,16 +59,33 @@
 
 > 优先适配现代版本。1.20.4 前 NeoForge 尚未正式独立不做适配；26.1 后 Forge 未提供开发文档不做适配。
 
-| MC 版本 | Forge | NeoForge | Fabric |
-|---------|:-----:|:--------:|:------:|
-| 1.20.1 | ✅ | — | ✅ |
-| 1.21.1 | ✅ | ✅ | ✅ |
-| 1.21.11 | ✅ | ✅ | ✅ |
-| 26.1 | — | ✅ | ✅ |
-| 26.2 | — | ✅ | ✅ |
-| 26.3 | — | ✅ | ✅ |
+| MC 版本 | Forge | NeoForge | Fabric | Paper |
+|---------|:-----:|:--------:|:------:|:-----:|
+| 1.20.1 | ✅ | — | ✅ | — |
+| 1.21.1 | ✅ | ✅ | ✅ | — |
+| 1.21.11 | ✅ | ✅ | ✅ | — |
+| 26.1 | — | ✅ | ✅ | — |
+| 26.2 | — | ✅ | ✅ | — |
+| 26.3 | — | ✅ | ✅ | ✅ |
 
 > 详细平台兼容性信息见 [`docs/features.md`](docs/features.md)
+
+### Paper 服务端
+
+26.3 起提供 Paper 插件（模块 `mc-26.3:paper`），与 Fabric / NeoForge 服务端并列：服务端直接读取世界的 `r.*.mca`，生成 Xaero 格式缓存，再通过插件消息同步给客户端。客户端仍使用同一套模组，无需换版本。
+
+服务端命令（需 OP）：
+
+| 命令 | 说明 |
+|------|------|
+| `/mapsyncerpaper generate all` | 生成全部维度的地图缓存 |
+| `/mapsyncerpaper generate <维度>` | 只生成指定维度，如 `minecraft:overworld` |
+| `/mapsyncerpaper selftest` | 路径与分片自检，不需要客户端 |
+| `/mapsyncerpaper status` | 查看缓存目录、同步策略、world-id |
+| `/mapsyncerpaper syncnow` | 通知在线玩家立即重新同步 |
+| `/mapsyncerpaper reload` | 重载 `config.yml` |
+
+缓存输出在服务器根目录 `server_map_cache/`（`null` 主世界 / `DIM-1` 下界 / `DIM1` 末地，洞穴层在 `caves/<layer>/`）。构建方式见 [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md)：`scripts/fastbuild/build-paper-26.3.sh`（Windows 用同名 `.bat`），需要 JDK 25。
 
 ### 客户端依赖
 

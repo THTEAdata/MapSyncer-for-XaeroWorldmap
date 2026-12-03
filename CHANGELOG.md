@@ -1,5 +1,18 @@
 # MapSyncer 更新日志
 
+## v1.0.4（2026-12-03）— Paper 26.3 服务端支持
+
+### 新增 Paper 服务端（`mc-26.3:paper`）
+- 与 Fabric / NeoForge 并列的第三种服务端实现：服务端直接读取 `r.*.mca` 生成 Xaero 缓存，再通过插件消息把瓦片同步给客户端，客户端模组无需更换
+- 复用上游 `libs/core`、`libs/platform-api`、`libs/common`、`libs/mc-26` 的服务端逻辑，仅补 Paper 平台层（`Platform` / `NetworkHandler` / 插件入口）
+- 编译期直接链接 Paper 服务端的 `net.minecraft.*`，不需要 paperweight 重映射；`fetchPaperServer` 任务用 `paperclip.patchonly` 自动解包 Paper jar 与依赖
+- 新增命令：`generate all|<维度>`、`selftest`、`status`、`syncnow`、`reload`；缓存输出到服务器根目录 `server_map_cache/`
+- 生成完成后自动通知在线玩家重新同步，无需退出重进
+- 修复上游在相对工作目录下 `relativize` 抛出 `'other' is different type of Path` 导致同步中断的问题
+- 插件消息统一回主线程发送（Bukkit 插件消息非线程安全）
+- 新增 `world-id` 配置，兜底专用服务器缺少 `world/xaeromap.txt` 的情况
+- 服务端取色使用原版 `MapColor`（无客户端贴图采样）；`PlaceholderBlockGetter` 补齐 Paper 的 `getFluidIfLoaded` / `getBlockStateIfLoaded`
+
 ## 1.0.4beta2（2026-10-25）— 内置服房主静默更新与同步收敛
 
 ### 内置服房主可生成地图，禁止自同步

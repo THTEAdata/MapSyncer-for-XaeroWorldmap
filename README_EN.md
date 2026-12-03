@@ -48,14 +48,29 @@ This release centers on **multi-layer cave rendering + auto-sync system + multi-
 
 > NeoForge before 1.20.4 and Forge on 26.x are not supported.
 
-| MC Version | Forge | NeoForge | Fabric |
-|------------|:-----:|:--------:|:------:|
-| 1.20.1 | ✅ | — | ✅ |
-| 1.21.1 | ✅ | ✅ | ✅ |
-| 1.21.11 | ✅ | ✅ | ✅ |
-| 26.1 | — | ✅ | ✅ |
-| 26.2 | — | ✅ | ✅ |
-| 26.3 | — | ✅ | ✅ |
+| MC Version | Forge | NeoForge | Fabric | Paper |
+|------------|:-----:|:--------:|:------:|:-----:|
+| 1.20.1 | ✅ | — | ✅ | — |
+| 1.21.1 | ✅ | ✅ | ✅ | — |
+| 1.21.11 | ✅ | ✅ | ✅ | — |
+| 26.1 | — | ✅ | ✅ | — |
+| 26.2 | — | ✅ | ✅ | — |
+| 26.3 | — | ✅ | ✅ | ✅ |
+
+### Paper server
+
+Since 26.3 a Paper plugin is available (module `mc-26.3:paper`), alongside the Fabric / NeoForge server implementations. The server reads `r.*.mca` directly, generates Xaero-format cache and pushes it over plugin messaging; clients keep using the same mod.
+
+| Command | Description |
+|---------|-------------|
+| `/mapsyncerpaper generate all` | Generate cache for every dimension |
+| `/mapsyncerpaper generate <dimension>` | Generate one dimension, e.g. `minecraft:overworld` |
+| `/mapsyncerpaper selftest` | Validate cache paths and packet splitting (no client needed) |
+| `/mapsyncerpaper status` | Show cache root, sync policy, world-id |
+| `/mapsyncerpaper syncnow` | Ask online players to re-sync immediately |
+| `/mapsyncerpaper reload` | Reload `config.yml` |
+
+Output goes to `server_map_cache/` at the server root (`null` overworld / `DIM-1` nether / `DIM1` end, cave layers under `caves/<layer>/`). Build with `scripts/fastbuild/build-paper-26.3.sh` (or the `.bat` on Windows); JDK 25 required. See [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md).
 
 ### Client Dependencies
 
