@@ -64,6 +64,10 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         platform.setServer(mcServer);
         DimensionRegistry.registerAllDimensions(mcServer);
         platformReady = true;
+        // 与上游一致：服务端加载即启动增量更新（TICK/SCHEDULED），不是等有人进服
+        if (ModConfig.SERVER().getIncrementalUpdateMode() != UpdateMode.DISABLED) {
+            com.mapsyncer.server.IncrementalUpdateHandlerLogic.getInstance().start(mcServer);
+        }
 
         // 注册上游的 sync_request 处理器（服务端同步协议）
         ServerSyncHandlerLogic.registerHandlers();
@@ -73,7 +77,15 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         }
         applyUpdateModeFromConfig();
 
-        // 每 100 tick 跑一次清理/增量检查
+        // 每 tick 驱动增量更新（与上游 ServerTickEvents.END_SERVER_TICK 对齐）；
+        // 玩家残留清理按 100 tick 一次。
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            try {
+                com.mapsyncer.server.IncrementalUpdateHandlerLogic.getInstance().onServerTick();
+            } catch (Throwable t) {
+                getLogger().log(java.util.logging.Level.FINE, "incremental tick failed", t);
+            }
+        }, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             try {
                 PlayerJoinHandlerLogic.onServerTick(mcServer);
@@ -182,79 +194,321 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         getLogger().info("Server loaded, world container = " + Bukkit.getWorldContainer());
     }
 
+    private static final java.util.List<String> SUBCOMMANDS = java.util.List.of(
+            "help", "generate", "radius", "status", "incremental", "reloadconfig", "selftest", "syncnow");
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.isOp() && !sender.hasPermission("mapsyncer.admin")) {
-            sender.sendMessage("\u00a7c需要 OP 或 mapsyncer.admin 权限。");
+            sender.sendMessage("§c需要 OP 或 mapsyncer.admin 权限。");
             return true;
         }
-        if (args.length > 0 && args[0].equalsIgnoreCase("selftest")) {
-            runSelfTest(sender);
+        if (args.length == 0) {
+            sendHelp(sender, label);
             return true;
         }
-        if (args.length > 0 && args[0].equalsIgnoreCase("status")) {
-            sender.sendMessage("\u00a77cache root: " + ServerMapCache.snapshot().root());
-            sender.sendMessage("\u00a77update-mode: " + ModConfig.SERVER().getIncrementalUpdateMode()
-                    + ", intervalTicks=" + ModConfig.SERVER().getIncrementalUpdateIntervalTicks()
-                    + ", radius=" + ModConfig.SERVER().getSyncRadiusRegions());
-            sender.sendMessage("\u00a77world-id: " + ServerSyncHandlerLogic.WORLD_ID_OVERRIDE
-                    + ", 在线玩家: " + Bukkit.getOnlinePlayers().size());
-            return true;
+        switch (args[0].toLowerCase()) {
+            case "help": sendHelp(sender, label); return true;
+            case "status": showStatus(sender); return true;
+            case "selftest": runSelfTest(sender); return true;
+            case "syncnow":
+                notifyOnlinePlayers();
+                sender.sendMessage("§a已向在线玩家推送 MapSyncer 通知，客户端会立即请求同步");
+                return true;
+            case "reloadconfig":
+            case "reload":
+                reloadConfig();
+                applyUpdateModeFromConfig();
+                sender.sendMessage("§a配置已重新加载");
+                return true;
+            case "radius": return handleRadius(sender, args);
+            case "incremental": return handleIncremental(sender, args);
+            case "generate": return handleGenerate(sender, args);
+            default:
+                sender.sendMessage("§c未知子命令: " + args[0]);
+                sendHelp(sender, label);
+                return true;
         }
-        if (args.length > 0 && args[0].equalsIgnoreCase("syncnow")) {
-            notifyOnlinePlayers();
-            sender.sendMessage("\u00a7a已向在线玩家推送 MapSyncer 通知，客户端会立即请求同步");
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
-            reloadConfig();
-            applyUpdateModeFromConfig();
-            sender.sendMessage("\u00a7a配置已重新加载");
-            return true;
-        }
-        if (args.length == 0 || !args[0].equalsIgnoreCase("generate")) {
-            sender.sendMessage("\u00a7e用法: /" + label + " generate [维度|all]   |   /" + label + " selftest");
-            sender.sendMessage("\u00a77可用维度: " + String.join(", ", availableDimensions()));
-            return true;
-        }
+    }
 
-        String target = args.length > 1 ? args[1] : "all";
+    private void sendHelp(CommandSender sender, String label) {
+        sender.sendMessage("§eMapSyncer Paper 命令：");
+        sender.sendMessage("§7/" + label + " generate [维度|all] [--force]  §8生成缓存（可强制重生成）");
+        sender.sendMessage("§7/" + label + " generate <维度> <x> <z>        §8生成单个 region");
+        sender.sendMessage("§7/" + label + " radius [区域数]                §8查看/设置同步半径（0=不限）");
+        sender.sendMessage("§7/" + label + " incremental off|tick [间隔]|scheduled [时 [分]]  §8增量更新策略");
+        sender.sendMessage("§7/" + label + " status                        §8缓存与同步状态");
+        sender.sendMessage("§7/" + label + " reloadconfig                  §8重载配置");
+        sender.sendMessage("§7/" + label + " selftest                      §8路径/分片自检（不需要客户端）");
+        sender.sendMessage("§7/" + label + " syncnow                       §8通知在线玩家立即同步");
+    }
+
+    private boolean handleRadius(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            sender.sendMessage("§7当前同步半径: " + ModConfig.SERVER().getSyncRadiusRegions()
+                    + " 个 region（0 = 不限）");
+            return true;
+        }
+        try {
+            int n = Integer.parseInt(args[1]);
+            ModConfig.SERVER().setSyncRadiusRegions(Math.max(0, n));
+            ModConfig.SERVER().save();
+            sender.sendMessage("§a同步半径已设为 " + Math.max(0, n) + "（0 = 不限）");
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§c需要整数，例如 /" + "mapsyncerpaper radius 3");
+        }
+        return true;
+    }
+
+    private boolean handleIncremental(CommandSender sender, String[] args) {
+        String mode;
+        try {
+            if (args.length < 2) {
+                sender.sendMessage("§7增量模式: " + ModConfig.SERVER().getIncrementalUpdateMode()
+                        + ", intervalTicks=" + ModConfig.SERVER().getIncrementalUpdateIntervalTicks()
+                        + ", 定时=" + ModConfig.SERVER().getScheduledUpdateHour()
+                        + ":" + String.format("%02d", ModConfig.SERVER().getScheduledUpdateMinute()));
+                return true;
+            }
+            mode = args[1].toLowerCase();
+            switch (mode) {
+                case "off", "disabled" -> {
+                    ModConfig.SERVER().setIncrementalUpdateMode(UpdateMode.DISABLED);
+                    sender.sendMessage("§a增量更新已关闭");
+                }
+                case "tick" -> {
+                    int interval = args.length > 2 ? Integer.parseInt(args[2]) : 6000;
+                    interval = Math.max(2400, Math.min(72000, interval));
+                    ModConfig.SERVER().setIncrementalUpdateMode(UpdateMode.TICK);
+                    ModConfig.SERVER().setIncrementalUpdateIntervalTicks(interval);
+                    sender.sendMessage("§a增量模式 = TICK，间隔 " + interval + " tick（"
+                            + (interval / 20 / 60) + " 分钟）");
+                }
+                case "scheduled" -> {
+                    int hour = args.length > 2 ? Integer.parseInt(args[2]) : 4;
+                    int minute = args.length > 3 ? Integer.parseInt(args[3]) : 0;
+                    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                        sender.sendMessage("§c时间范围: 时 0-23，分 0-59");
+                        return true;
+                    }
+                    ModConfig.SERVER().setIncrementalUpdateMode(UpdateMode.SCHEDULED);
+                    ModConfig.SERVER().setScheduledUpdateHour(hour);
+                    ModConfig.SERVER().setScheduledUpdateMinute(minute);
+                    sender.sendMessage("§a增量模式 = SCHEDULED，每天 " + hour + ":"
+                            + String.format("%02d", minute));
+                }
+                default -> {
+                    sender.sendMessage("§c用法: incremental off|tick [间隔]|scheduled [时 [分]]");
+                    return true;
+                }
+            }
+            ModConfig.SERVER().save();
+            restartIncrementalHandler();
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§c参数需要是整数");
+        }
+        return true;
+    }
+
+    private void restartIncrementalHandler() {
+        try {
+            com.mapsyncer.server.IncrementalUpdateHandlerLogic logic =
+                    com.mapsyncer.server.IncrementalUpdateHandlerLogic.getInstance();
+            logic.stop();
+            if (ModConfig.SERVER().getIncrementalUpdateMode() != UpdateMode.DISABLED) {
+                logic.start(mcServer);
+            }
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.WARNING, "restart incremental handler failed", t);
+        }
+    }
+
+    private boolean handleGenerate(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            sender.sendMessage("§c用法: generate [维度|all] [--force] 或 generate <维度> <x> <z>");
+            return true;
+        }
+        String target = args[1];
+        boolean force = false;
+        Integer rx = null, rz = null;
+        for (int i = 2; i < args.length; i++) {
+            if (args[i].equalsIgnoreCase("--force")) {
+                force = true;
+            } else {
+                try {
+                    if (rx == null) rx = Integer.parseInt(args[i]);
+                    else if (rz == null) rz = Integer.parseInt(args[i]);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage("§c无法识别的参数: " + args[i]);
+                    return true;
+                }
+            }
+        }
         boolean doAll = target.equalsIgnoreCase("all") || target.equals("*");
         java.util.List<String> dims = availableDimensions();
-
         if (!doAll && !dims.contains(target)) {
-            sender.sendMessage("\u00a7c未知维度: " + target);
-            sender.sendMessage("\u00a77可用维度: " + String.join(", ", dims) + "，或用 all 生成全部");
+            sender.sendMessage("§c未知维度: " + target);
+            sender.sendMessage("§7可用维度: " + String.join(", ", dims) + "，或用 all");
+            return true;
+        }
+        if (doAll && (force || rx != null)) {
+            sender.sendMessage("§call 不支持 --force 或单区域参数");
+            return true;
+        }
+        if (rx != null && rz == null) {
+            sender.sendMessage("§c单区域需要同时给出 x 和 z");
             return true;
         }
 
-        sender.sendMessage("\u00a7a开始生成地图缓存" + (doAll ? "（全部维度）" : "：") + (doAll ? "" : target) + " …");
         final String dim = doAll ? null : target;
+        final boolean doForce = force;
+        final Integer fx = rx, fz = rz;
+        sender.sendMessage("§a开始生成" + (doAll ? "（全部维度）" : "：" + target)
+                + (doForce ? "（强制）" : "") + (fx != null ? "（region " + fx + "," + fz + "）" : "") + " …");
+
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             boolean ok;
+            String err = null;
             try {
-                ok = dim == null
-                        ? ConversionOrchestrator.generateAll(mcServer)
-                        : ConversionOrchestrator.generateDimension(mcServer, dim);
+                if (dim == null) {
+                    ok = ConversionOrchestrator.generateAll(mcServer);
+                } else if (fx != null) {
+                    var key = ConversionOrchestrator.parseDimensionId(dim, mcServer);
+                    ok = key != null && ConversionOrchestrator.generateSingleRegion(mcServer, key, fx, fz)
+                            != ConversionOrchestrator.SingleRegionResult.CONVERSION_FAILED;
+                } else if (doForce) {
+                    ok = ConversionOrchestrator.generateDimensionForce(mcServer, dim);
+                } else {
+                    ok = ConversionOrchestrator.generateDimension(mcServer, dim);
+                }
             } catch (Throwable t) {
-                getLogger().severe("generate failed: " + t);
-                t.printStackTrace();
-                Bukkit.getScheduler().runTask(this, () -> sender.sendMessage("\u00a7c生成失败: " + t));
-                return;
+                ok = false;
+                err = t.toString();
+                getLogger().log(java.util.logging.Level.WARNING, "generate failed", t);
             }
-            final int processed = ConversionOrchestrator.getProcessedCount();
-            final int updated = ConversionOrchestrator.getUpdatedCount();
-            final int skipped = ConversionOrchestrator.getSkippedCount();
-            Bukkit.getScheduler().runTask(this, () -> notifyOnlinePlayers());
-            Bukkit.getScheduler().runTask(this, () ->
-                    sender.sendMessage("\u00a7a生成结束 ok=" + ok
-                            + " processed=" + processed
-                            + " updated=" + updated
-                            + " skipped=" + skipped
-                            + " status=" + ConversionOrchestrator.getStatus()));
-            getLogger().info("generate done: ok=" + ok + " processed=" + processed + " updated=" + updated);
+            final boolean fok = ok;
+            final String ferr = err;
+            Bukkit.getScheduler().runTask(this, () -> {
+                notifyOnlinePlayers();
+                sender.sendMessage("§a生成结束 ok=" + fok
+                        + " processed=" + ConversionOrchestrator.getProcessedCount()
+                        + " updated=" + ConversionOrchestrator.getUpdatedCount()
+                        + " skipped=" + ConversionOrchestrator.getSkippedCount()
+                        + " status=" + ConversionOrchestrator.getStatus()
+                        + (ferr == null ? "" : " §c错误: " + ferr));
+            });
+            getLogger().info("generate done: ok=" + fok
+                    + " processed=" + ConversionOrchestrator.getProcessedCount()
+                    + " updated=" + ConversionOrchestrator.getUpdatedCount());
         });
         return true;
+    }
+
+    private void showStatus(CommandSender sender) {
+        sender.sendMessage("§eMapSyncer Paper 状态");
+        sender.sendMessage("§7缓存目录: " + ServerMapCache.snapshot().root());
+        sender.sendMessage("§7增量模式: " + ModConfig.SERVER().getIncrementalUpdateMode()
+                + "，intervalTicks=" + ModConfig.SERVER().getIncrementalUpdateIntervalTicks()
+                + "，定时=" + ModConfig.SERVER().getScheduledUpdateHour() + ":"
+                + String.format("%02d", ModConfig.SERVER().getScheduledUpdateMinute()));
+        sender.sendMessage("§7同步半径: " + ModConfig.SERVER().getSyncRadiusRegions()
+                + "，world-id: " + ServerSyncHandlerLogic.WORLD_ID_OVERRIDE);
+        sender.sendMessage("§7转换状态: " + ConversionOrchestrator.getStatus()
+                + "，processed=" + ConversionOrchestrator.getProcessedCount()
+                + "，updated=" + ConversionOrchestrator.getUpdatedCount()
+                + "，skipped=" + ConversionOrchestrator.getSkippedCount());
+        try {
+            for (ConversionOrchestrator.DimensionCacheStats st : ConversionOrchestrator.getCacheStats()) {
+                sender.sendMessage("§7 - " + st.dimension() + ": " + st.regionCount()
+                        + " 个 region，" + String.format("%.1f", st.sizeMB()) + " MB");
+            }
+        } catch (Throwable t) {
+            sender.sendMessage("§7 (缓存统计不可用: " + t + ")");
+        }
+        sender.sendMessage("§7在线玩家: " + Bukkit.getOnlinePlayers().size());
+    }
+
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (args.length == 1) {
+            for (String s : SUBCOMMANDS) if (s.startsWith(args[0].toLowerCase())) out.add(s);
+            return out;
+        }
+        String sub = args[0].toLowerCase();
+        if (sub.equals("generate")) {
+            if (args.length == 2) {
+                for (String d : availableDimensions()) if (d.startsWith(args[1])) out.add(d);
+                if ("all".startsWith(args[1].toLowerCase())) out.add("all");
+                return out;
+            }
+            if (args.length == 3) {
+                if ("--force".startsWith(args[2])) out.add("--force");
+                out.add("<x>");
+                return out;
+            }
+            if (args.length == 4) { out.add("<z>"); return out; }
+        }
+        if (sub.equals("radius") && args.length == 2) {
+            for (String s : new String[]{"0","1","2","3","5","8","10"}) if (s.startsWith(args[1])) out.add(s);
+            return out;
+        }
+        if (sub.equals("incremental")) {
+            if (args.length == 2) {
+                for (String s : new String[]{"off","tick","scheduled"}) if (s.startsWith(args[1].toLowerCase())) out.add(s);
+                return out;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("tick")) {
+                for (String s : new String[]{"2400","6000","12000","24000"}) if (s.startsWith(args[2])) out.add(s);
+                return out;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("scheduled")) {
+                for (int h = 0; h < 24; h++) { String s = String.valueOf(h); if (s.startsWith(args[2])) out.add(s); }
+                return out;
+            }
+            if (args.length == 4 && args[1].equalsIgnoreCase("scheduled")) {
+                for (String s : new String[]{"0","15","30","45"}) if (s.startsWith(args[3])) out.add(s);
+                return out;
+            }
+        }
+        return out;
+    }
+
+    private void notifyOnlinePlayers() {
+        try {
+            long lastGen = com.mapsyncer.server.GenerationCache
+                    .getInstance(ServerMapCache.snapshot().root()).getLastGenerationTime();
+            com.mapsyncer.platform.UpdateMode mode = ModConfig.SERVER().getIncrementalUpdateMode();
+            int ticks = ModConfig.SERVER().getIncrementalUpdateIntervalTicks();
+            int interval = com.mapsyncer.server.AutoSyncConfig.computeInterval(mode, ticks);
+            com.mapsyncer.network.payload.ServerInstalledPayload payload =
+                    new com.mapsyncer.network.payload.ServerInstalledPayload(
+                            com.mapsyncer.MapSyncer.VERSION, lastGen, interval, mode, ticks,
+                            ModConfig.SERVER().getServerName());
+            int sent = 0;
+            for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+                if (!p.getListeningPluginChannels().contains("mapsyncer:server_installed")) continue;
+                networkHandler.sendToPlayer(((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle(), payload);
+                sent++;
+            }
+            getLogger().info("notified " + sent + "/" + Bukkit.getOnlinePlayers().size()
+                    + " players (lastGen=" + lastGen + ", interval=" + interval + "min)");
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.WARNING, "notifyOnlinePlayers failed", t);
+        }
+    }
+
+    private java.util.List<String> availableDimensions() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        try {
+            for (net.minecraft.server.level.ServerLevel level : mcServer.getAllLevels()) {
+                list.add(level.dimension().identifier().toString());
+            }
+        } catch (Throwable t) {
+            getLogger().warning("enumerate dimensions failed: " + t);
+        }
+        if (list.isEmpty()) list.add("minecraft:overworld");
+        return list;
     }
 
     /**
@@ -311,61 +565,6 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         });
     }
 
-    /** 生成完/手动触发后，通知在线玩家：客户端收到 server_installed 才会请求同步 */
-    private void notifyOnlinePlayers() {
-        try {
-            long lastGen = com.mapsyncer.server.GenerationCache
-                    .getInstance(ServerMapCache.snapshot().root()).getLastGenerationTime();
-            com.mapsyncer.platform.UpdateMode mode = ModConfig.SERVER().getIncrementalUpdateMode();
-            int ticks = ModConfig.SERVER().getIncrementalUpdateIntervalTicks();
-            int interval = com.mapsyncer.server.AutoSyncConfig.computeInterval(mode, ticks);
-            com.mapsyncer.network.payload.ServerInstalledPayload payload =
-                    new com.mapsyncer.network.payload.ServerInstalledPayload(
-                            com.mapsyncer.MapSyncer.VERSION, lastGen, interval, mode, ticks,
-                            ModConfig.SERVER().getServerName());
-            int sent = 0;
-            for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
-                if (!p.getListeningPluginChannels().contains("mapsyncer:server_installed")) continue;
-                networkHandler.sendToPlayer(((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle(), payload);
-                sent++;
-            }
-            getLogger().info("notified " + sent + "/" + Bukkit.getOnlinePlayers().size()
-                    + " players (lastGen=" + lastGen + ", interval=" + interval + "min)");
-        } catch (Throwable t) {
-            getLogger().log(java.util.logging.Level.WARNING, "notifyOnlinePlayers failed", t);
-        }
-    }
-
-    /** 当前服务器已加载的维度 ID，如 minecraft:overworld */
-    private java.util.List<String> availableDimensions() {
-        java.util.List<String> list = new java.util.ArrayList<>();
-        try {
-            for (net.minecraft.server.level.ServerLevel level : mcServer.getAllLevels()) {
-                list.add(level.dimension().identifier().toString());
-            }
-        } catch (Throwable t) {
-            getLogger().warning("enumerate dimensions failed: " + t);
-        }
-        if (list.isEmpty()) list.add("minecraft:overworld");
-        return list;
-    }
-
-    @Override
-    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) {
-            return java.util.List.of("generate").stream()
-                    .filter(x -> x.startsWith(args[0].toLowerCase()))
-                    .collect(java.util.stream.Collectors.toList());
-        }
-        if (args.length == 2 && args[0].equalsIgnoreCase("generate")) {
-            java.util.List<String> opts = new java.util.ArrayList<>(availableDimensions());
-            opts.add("all");
-            return opts.stream()
-                    .filter(x -> x.toLowerCase().startsWith(args[1].toLowerCase()))
-                    .collect(java.util.stream.Collectors.toList());
-        }
-        return java.util.Collections.emptyList();
-    }
 
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] message) {

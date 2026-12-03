@@ -80,10 +80,17 @@
 |------|------|
 | `/mapsyncerpaper generate all` | 生成全部维度的地图缓存 |
 | `/mapsyncerpaper generate <维度>` | 只生成指定维度，如 `minecraft:overworld` |
+| `/mapsyncerpaper generate <维度> --force` | 强制重新生成指定维度 |
+| `/mapsyncerpaper generate <维度> <x> <z>` | 生成单个 region，如 `generate minecraft:overworld 0 0` |
+| `/mapsyncerpaper radius [区域数]` | 查看/设置同步半径（0 = 不限） |
+| `/mapsyncerpaper incremental off\|tick [间隔]\|scheduled [时 [分]]` | 增量更新策略，与上游一致 |
+| `/mapsyncerpaper status` | 缓存目录、增量模式、同步半径、转换进度、各维度缓存统计 |
+| `/mapsyncerpaper reloadconfig` | 重载配置 |
 | `/mapsyncerpaper selftest` | 路径与分片自检，不需要客户端 |
-| `/mapsyncerpaper status` | 查看缓存目录、同步策略、world-id |
 | `/mapsyncerpaper syncnow` | 通知在线玩家立即重新同步 |
-| `/mapsyncerpaper reload` | 重载 `config.yml` |
+| `/mapsyncerpaper help` | 命令列表 |
+
+Tab 补全覆盖全部子命令、维度名、`--force`、半径与增量参数，以及单区域的 x / z。
 
 Paper 26.1 对应服务端版本为 `26.1.2`。
 

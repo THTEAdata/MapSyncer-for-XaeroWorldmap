@@ -64,11 +64,18 @@ Since 26.3 a Paper plugin is available (module `mc-26.3:paper`; 26.1 / 26.2 have
 | Command | Description |
 |---------|-------------|
 | `/mapsyncerpaper generate all` | Generate cache for every dimension |
-| `/mapsyncerpaper generate <dimension>` | Generate one dimension, e.g. `minecraft:overworld` |
+| `/mapsyncerpaper generate <dimension>` | Generate one dimension |
+| `/mapsyncerpaper generate <dimension> --force` | Force regenerate that dimension |
+| `/mapsyncerpaper generate <dimension> <x> <z>` | Generate a single region |
+| `/mapsyncerpaper radius [regions]` | Show/set sync radius (0 = unlimited) |
+| `/mapsyncerpaper incremental off\|tick [interval]\|scheduled [hour [minute]]` | Incremental update policy |
+| `/mapsyncerpaper status` | Cache root, incremental mode, radius, progress, per-dimension stats |
+| `/mapsyncerpaper reloadconfig` | Reload configuration |
 | `/mapsyncerpaper selftest` | Validate cache paths and packet splitting (no client needed) |
-| `/mapsyncerpaper status` | Show cache root, sync policy, world-id |
 | `/mapsyncerpaper syncnow` | Ask online players to re-sync immediately |
-| `/mapsyncerpaper reload` | Reload `config.yml` |
+| `/mapsyncerpaper help` | Command list |
+
+Tab completion covers subcommands, dimensions, `--force`, radius and incremental arguments, and region x / z.
 
 Output goes to `server_map_cache/` at the server root (`null` overworld / `DIM-1` nether / `DIM1` end, cave layers under `caves/<layer>/`). Build with `scripts/fastbuild/build-paper-26.3.sh` (or the `.bat` on Windows); JDK 25 required. See [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md).
 
