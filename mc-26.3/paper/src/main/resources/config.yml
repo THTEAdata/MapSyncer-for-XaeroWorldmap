@@ -26,3 +26,7 @@ incremental-update-interval-ticks: 6000
 # Xaero 世界 ID（客户端地图目录 mw$<id> 里那个数字）
 # 专用服务器没有 world/xaeromap.txt 时留 0 即可；若客户端把瓦片写到错误目录，把 mw$ 后面的数字填这里
 world-id: 0
+
+# 定时模式（update-mode: scheduled）的执行时间
+scheduled-update-hour: 4
+scheduled-update-minute: 0

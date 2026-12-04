@@ -164,15 +164,26 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             ModConfig.SERVER().setIncrementalUpdateMode(parsed);
             ModConfig.SERVER().setIncrementalUpdateIntervalTicks(ticks);
 
-            int radius = getConfig().getInt("sync-radius-regions", 0);
-            if (radius > 0) ModConfig.SERVER().setSyncRadiusRegions(radius);
-            int packet = getConfig().getInt("max-sync-packet-size", 28000);
-            if (packet > 0) ModConfig.SERVER().setMaxSyncPacketSize(packet);
+            // 0 是合法值（= 不限制），不能再用 >0 判断，否则用户改成 0 会被旧值顶掉
+            if (getConfig().contains("sync-radius-regions")) {
+                ModConfig.SERVER().setSyncRadiusRegions(
+                        Math.max(0, getConfig().getInt("sync-radius-regions", 0)));
+            }
+            if (getConfig().contains("max-sync-packet-size")) {
+                int packet = getConfig().getInt("max-sync-packet-size", 28000);
+                if (packet > 0) ModConfig.SERVER().setMaxSyncPacketSize(packet);
+            }
             int concurrent = getConfig().getInt("max-concurrent-regions", 4);
             if (concurrent > 0) ModConfig.SERVER().setMaxConcurrentRegions(concurrent);
             int kbps = getConfig().getInt("sync-speed-limit-kbps", 0);
             ModConfig.SERVER().setSyncSpeedLimitKBps(kbps);
             ModConfig.SERVER().setEnableDebugLogging(getConfig().getBoolean("debug-logging", false));
+
+            // 定时模式的时/分也从 config.yml 读
+            if (parsed == UpdateMode.SCHEDULED) {
+                ModConfig.SERVER().setScheduledUpdateHour(getConfig().getInt("scheduled-update-hour", 4));
+                ModConfig.SERVER().setScheduledUpdateMinute(getConfig().getInt("scheduled-update-minute", 0));
+            }
             ModConfig.SERVER().save();
 
             getLogger().info("applied config: update-mode=" + parsed
@@ -253,7 +264,9 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             int n = Integer.parseInt(args[1]);
             ModConfig.SERVER().setSyncRadiusRegions(Math.max(0, n));
             ModConfig.SERVER().save();
-            sender.sendMessage("§a同步半径已设为 " + Math.max(0, n) + "（0 = 不限）");
+            getConfig().set("sync-radius-regions", Math.max(0, n));
+            saveConfig();
+            sender.sendMessage("§a同步半径已设为 " + Math.max(0, n) + "（0 = 不限），已写入 config.yml");
         } catch (NumberFormatException e) {
             sender.sendMessage("§c需要整数，例如 /" + "mapsyncerpaper radius 3");
         }
@@ -303,11 +316,31 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
                 }
             }
             ModConfig.SERVER().save();
+            writeIncrementalToConfig();
             restartIncrementalHandler();
         } catch (NumberFormatException e) {
             sender.sendMessage("§c参数需要是整数");
         }
         return true;
+    }
+
+    /** 把增量设置写回 config.yml，避免与 properties 两份值不一致 */
+    private void writeIncrementalToConfig() {
+        try {
+            UpdateMode m = ModConfig.SERVER().getIncrementalUpdateMode();
+            getConfig().set("update-mode", switch (m) {
+                case DISABLED -> "disabled";
+                case SCHEDULED -> "scheduled";
+                default -> "tick";
+            });
+            getConfig().set("incremental-update-interval-ticks",
+                    ModConfig.SERVER().getIncrementalUpdateIntervalTicks());
+            getConfig().set("scheduled-update-hour", ModConfig.SERVER().getScheduledUpdateHour());
+            getConfig().set("scheduled-update-minute", ModConfig.SERVER().getScheduledUpdateMinute());
+            saveConfig();
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.WARNING, "writeIncrementalToConfig failed", t);
+        }
     }
 
     private void restartIncrementalHandler() {
