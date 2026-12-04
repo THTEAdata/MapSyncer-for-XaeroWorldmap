@@ -1,8 +1,9 @@
-// settings-paper.gradle — 只构建 Paper 26.3 服务端模块
+// settings-paper.gradle — 只构建 Paper 服务端模块（26.1 / 26.2 / 26.3 / 1.21.11）
 // 用法：复制到仓库根目录的 settings.gradle（或 build 脚本里临时替换）
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        maven { url = 'https://repo.papermc.io/repository/maven-public/' }
         maven { url = 'https://maven.aliyun.com/repository/public' }
     }
 }
@@ -12,6 +13,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+        maven { url = 'https://maven.fabricmc.net/' }
         maven { url = 'https://maven.aliyun.com/repository/public' }
         mavenCentral()
     }
@@ -19,6 +21,7 @@ dependencyResolutionManagement {
 
 rootProject.name = mod_id
 
+include 'mc-1.21.11:paper'
 include 'mc-26.1:paper'
 include 'mc-26.2:paper'
 include 'mc-26.3:paper'

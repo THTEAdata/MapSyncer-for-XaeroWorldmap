@@ -52,14 +52,14 @@ This release centers on **multi-layer cave rendering + auto-sync system + multi-
 |------------|:-----:|:--------:|:------:|:-----:|
 | 1.20.1 | ✅ | — | ✅ | — |
 | 1.21.1 | ✅ | ✅ | ✅ | — |
-| 1.21.11 | ✅ | ✅ | ✅ | — |
+| 1.21.11 | ✅ | ✅ | ✅ | ✅ |
 | 26.1 | — | ✅ | ✅ | ✅ |
 | 26.2 | — | ✅ | ✅ | ✅ |
 | 26.3 | — | ✅ | ✅ | ✅ |
 
 ### Paper server
 
-A Paper plugin is available alongside the Fabric / NeoForge server implementations: `mc-26.3:paper`, `mc-26.2:paper` and `mc-26.1:paper` (Paper 26.1 corresponds to server 26.1.2). All three were verified on their own Paper servers (plugin load, cache generation, self-test). The server reads `r.*.mca` directly, generates Xaero-format cache and pushes it over plugin messaging; clients keep using the same mod.
+A Paper plugin is available alongside the Fabric / NeoForge server implementations: `mc-26.3:paper`, `mc-26.2:paper`, `mc-26.1:paper` (Paper 26.1 = server 26.1.2) and `mc-1.21.11:paper`. The 1.21.11 build is reobfuscated to Spigot mappings with tiny-remapper at build time, since Paper remaps plugins to Mojang mappings at load. All three were verified on their own Paper servers (plugin load, cache generation, self-test). The server reads `r.*.mca` directly, generates Xaero-format cache and pushes it over plugin messaging; clients keep using the same mod.
 
 | Command | Description |
 |---------|-------------|
