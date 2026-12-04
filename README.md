@@ -94,7 +94,7 @@ Tab 补全覆盖全部子命令、维度名、`--force`、半径与增量参数�
 
 Paper 26.1 对应服务端版本为 `26.1.2`。1.21.1 / 1.21.11 由于 Paper 运行时使用 Mojang 映射，构建时会用 tiny-remapper 把 jar reobf 成 Spigot 映射，由 Paper 在加载时转换回去，无需服务器加 JVM 参数。1.21.1 的 Paper 下界 / 末地是独立世界目录（`world_nether`、`world_the_end`），插件会自动识别。
 
-Paper 26.1 / 26.2 / 26.3 均已在对应服务端实机验证（加载、生成缓存、自检）。发布文件名带 `-data` 后缀，用于区分本仓库构建产物。
+Paper 26.1 / 26.2 / 26.3 均已在对应服务端实机验证（加载、生成缓存、自检）。
 
 缓存输出在服务器根目录 `server_map_cache/`（`null` 主世界 / `DIM-1` 下界 / `DIM1` 末地，洞穴层在 `caves/<layer>/`）。构建方式见 [`mc-26.3/paper/README.md`](mc-26.3/paper/README.md)：`scripts/fastbuild/build-paper-26.3.sh`（Windows 用同名 `.bat`），需要 JDK 25。
 

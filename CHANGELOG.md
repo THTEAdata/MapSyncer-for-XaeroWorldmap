@@ -1,11 +1,11 @@
 # MapSyncer 更新日志
 
-## v1.0.4（2026-12-04）— Paper 服务端支持（1.21.1 / 26.1 / 26.2 / 26.3 / 1.21.11）
+## Unreleased — Paper 服务端支持（1.21.1 / 26.1 / 26.2 / 26.3 / 1.21.11）
 
 ### 新增 Paper 服务端（`mc-1.21.1:paper` / `mc-26.1:paper` / `mc-26.2:paper` / `mc-26.3:paper` / `mc-1.21.11:paper`）
-- 三个 MC 版本各自独立模块，与 Fabric / NeoForge 并列的第三种服务端实现（Paper 26.1 对应服务端 26.1.2，26.2 对应 26.2，26.3 对应 26.3）
-- **实测范围：26.3（build 273）、26.2（build 135）、26.1.2（build 74）均在各自 Paper 服务端跑过完整流程（加载 / 生成缓存 / 自检）**
-- 发布包文件名统一加 `-data` 后缀（如 `mapsyncer-1.0.4-paper-26.3-data.jar`），用于区分本仓库构建产物与上游官方包：服务端直接读取 `r.*.mca` 生成 Xaero 缓存，再通过插件消息把瓦片同步给客户端，客户端模组无需更换
+- 五个 MC 版本各自独立模块，与 Fabric / NeoForge 并列的第三种服务端实现（Paper 26.1 对应服务端 26.1.2，26.2 对应 26.2，26.3 对应 26.3，1.21.1 对应 1.21.1，1.21.11 对应 1.21.11）
+- **实测范围：1.21.1（build 133）、1.21.11（build 132）、26.3（273）、26.2（135）、26.1.2（74）均在各自 Paper 服务端跑过完整流程（加载 / 生成缓存 / 自检）**
+- 服务端直接读取 `r.*.mca` 生成 Xaero 缓存，再通过插件消息把瓦片同步给客户端，客户端模组无需更换
 - 复用上游 `libs/core`、`libs/platform-api`、`libs/common`、`libs/mc-26` 的服务端逻辑，仅补 Paper 平台层（`Platform` / `NetworkHandler` / 插件入口）
 - 编译期直接链接 Paper 服务端的 `net.minecraft.*`，不需要 paperweight 重映射；`fetchPaperServer` 任务用 `paperclip.patchonly` 自动解包 Paper jar 与依赖
 - 1.21.1 / 1.21.11 额外处理映射：Paper 加载插件时会把 Spigot 映射转换为运行时（Mojang）映射，因此 `reobfPlugin` 任务用 tiny-remapper + dev bundle 的 `mojang-spigot-reobf.tiny` 把构建产物 reobf 为 Spigot 映射；服务器侧无需任何 JVM 参数；1.21.1 还需识别 Paper 独立世界目录 `world_nether/DIM-1/region`、`world_the_end/DIM1/region`
