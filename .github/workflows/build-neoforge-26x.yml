@@ -5,6 +5,9 @@ on:
     branches: [ paper ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +37,15 @@ jobs:
           name: neoforge-26x-jars
           path: out/*.jar
           if-no-files-found: warn
+
+      - name: Publish to release (neoforge-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: neoforge-latest
+          name: NeoForge 26.x 最新构建
+          prerelease: true
+          body: |
+            由 GitHub Actions 自动构建（workflow: build-neoforge-26x）。
+            本机网络无法访问 maven.neoforged.net，故 NeoForge 包在 CI 中编译。
+          files: out/*.jar
+          fail_on_unmatched_files: false
