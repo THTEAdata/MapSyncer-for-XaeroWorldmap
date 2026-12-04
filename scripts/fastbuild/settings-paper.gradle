@@ -12,6 +12,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+        maven { url = 'https://maven.fabricmc.net/' }
         maven { url = 'https://maven.aliyun.com/repository/public' }
         mavenCentral()
     }
@@ -19,6 +20,7 @@ dependencyResolutionManagement {
 
 rootProject.name = mod_id
 
+include 'mc-1.21.1:paper'
 include 'mc-26.1:paper'
 include 'mc-26.2:paper'
 include 'mc-26.3:paper'

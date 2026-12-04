@@ -51,7 +51,7 @@ This release centers on **multi-layer cave rendering + auto-sync system + multi-
 | MC Version | Forge | NeoForge | Fabric | Paper |
 |------------|:-----:|:--------:|:------:|:-----:|
 | 1.20.1 | ✅ | — | ✅ | — |
-| 1.21.1 | ✅ | ✅ | ✅ | — |
+| 1.21.1 | ✅ | ✅ | ✅ | ✅ |
 | 1.21.11 | ✅ | ✅ | ✅ | — |
 | 26.1 | — | ✅ | ✅ | ✅ |
 | 26.2 | — | ✅ | ✅ | ✅ |
