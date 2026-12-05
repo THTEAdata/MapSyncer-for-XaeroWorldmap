@@ -34,9 +34,13 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
   - Folia 上 `MinecraftServer.execute` / `submit` 的 `UnsupportedOperationException`
   - `sync-radius-regions: 0` 被当成未设置（现 0 = 不限）
 
-### 客户端
+### 客户端（Fabric，`fabric` 分支）
 
-客户端使用上游官方 Fabric 模组，本仓库不修改客户端代码、不发布客户端包。
+- 暂停菜单 `MapSyncer` 按钮 + `/mapsyncer ui`
+- 同步面板：状态、同步当前/全部、取消、自动同步开关
+- OP 管理页（等级 4）：生成全部、强制当前维度、重载、自检、取消、状态、缓存统计、设置半径
+- 覆盖 1.20.1 / 1.21.1 / 1.21.11 / 26.1 / 26.2 / 26.3；26.3 已实机验证，其余编译通过
+- Paper 26.3 插件支持同一套管理通道；1.20.1 ~ 26.2 仅命令
 
 ## 已适配的版本
 
@@ -101,8 +105,14 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 
 | Release | 内容 |
 |---|---|
-| `v1.0.4beta2` | Paper 插件（26.3 / 26.2 / 26.1 / 1.21.11 / 1.21.1） |
-| `folia-latest` | Folia 插件（26.3 / 26.2 / 26.1 / 1.21.11 / 1.20.1） |
+| `paper-latest`（Pre-release） | Paper 6 版本（1.20.1 ~ 26.3；26.3 带管理通道） |
+| `fabric-latest`（Pre-release） | Fabric UI 6 版本（1.20.1 ~ 26.3） |
+| `forge-latest`（Pre-release） | Forge 26.1 / 26.2 / 26.3 |
+| `folia-latest`（Pre-release） | Folia 5 版本 |
+| `v1.0.4beta2`（正式） | Paper 5 版本，官方命名 |
+
+命名规则：Pre-release 用 `mapsyncer-1.0.4Beta2-0001-<平台>-<MC>.jar`（0001 为测试号，后续递增）；
+正式版用官方命名 `mapsyncer-1.0.4beta2-<平台>-<MC>.jar`，不带测试号。
 
 ## 构建
 
@@ -114,6 +124,10 @@ gradle :mc-26.3:paper:build
 # Forge 26.x（forge 分支，需 Gradle 9.7.1 + JDK 25）
 cp scripts/fastbuild/settings-forge.gradle settings.gradle
 gradle :mc-26.3:forge:build
+
+# Fabric UI（fabric 分支；26.3 例，其他版本换 settings-fabric-<版本>）
+cp scripts/fastbuild/settings-fabric-263.gradle settings.gradle
+gradle :mc-26.3:fabric:build
 
 # 1.20.1 Paper / Folia（paperweight 构建链，单独 settings；按所在分支选模块）
 cp scripts/fastbuild/settings-1201.gradle settings.gradle
