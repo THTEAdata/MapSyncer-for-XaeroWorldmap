@@ -1,137 +1,58 @@
-# MapSyncer · `develop` 分支
+# MapSyncer · `fabric` 分支
 
 MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地图的 Minecraft 模组。
-本分支是集成与验证层：新功能先在这里提交、编译、实测，通过后再快进到 `main`。
+本分支维护 **Fabric** 客户端/服务端适配，包含 26.3 的客户端同步界面。
 
 > 上游原项目：https://github.com/RuoChennn/MapSyncer-for-XaeroWorldmap
-> 本分支 `main` 保持上游原样（含文档），功能与文档在本分支维护。
+> `main` 保持上游原样；Paper / Folia / Forge / Fabric 分别在各自分支维护。
 
-## 已实现的功能
+## 模块
 
-### 服务端（Paper / Folia）
-
-- **Paper 服务端插件**：服务端直接读取世界 `r.*.mca`，生成 Xaero 缓存，无需客户端先跑一遍
-- **Folia 兼容**：调度适配层用反射实现，Paper / Folia 各自独立模块与 jar
-  - 调度适配层 `PlatformScheduler`（GlobalRegionScheduler / AsyncScheduler / EntityScheduler）
-  - `ServerThreads` 替换 `MinecraftServer#execute`（Folia 会抛 `UnsupportedOperationException`）
-  - 玩家校验不再用 `MinecraftServer#submit`
-  - `plugin.yml` 标记 `folia-supported: true`
-- **命令集**（与上游对齐）
-  - `generate all | <维度> [--force] | <维度> <x> <z>`
-  - `radius [区域数]`、`incremental off|tick [间隔]|scheduled [时 [分]]`
-  - `status`、`reloadconfig`
-  - 额外：`selftest`（路径/分片自检）、`syncnow`（手动通知在线玩家）
-  - 完整 Tab 补全
-- **同步协议**：`server_installed` 通知、`sync_request` 分片组装、`sync_response` + `sync_progress`、28KB 分片
-- **缓存与配置**
-  - 输出 `server_map_cache/{null,DIM-1,DIM-1/caves/<layer>,DIM1}`
-  - `world-id` 配置兜底（专用服务器无 `xaeromap.txt`）
-  - 旧 `MapSyncerPaper` 数据目录自动迁移
-- **已修复问题**
-  - 相对工作目录下 `relativize` 抛 `'other' is different type of Path`
-  - 插件消息跨线程发送（Bukkit 非线程安全）
-  - 增量更新启动时机（服务端加载即启动，按 tick 驱动）
-  - Folia 上 `MinecraftServer.execute` / `submit` 的 `UnsupportedOperationException`
-  - `sync-radius-regions: 0` 被当成未设置（现 0 = 不限）
-
-### 客户端
-
-客户端使用上游官方 Fabric 模组，本仓库不修改客户端代码、不发布客户端包。
-
-## 已适配的版本
-
-| MC 版本 | Forge | NeoForge | Fabric | Paper | Folia |
-|---------|:-----:|:--------:|:------:|:-----:|:-----:|
-| 1.20.1 | ✅ | — | ✅ | ✅ | ✅ |
-| 1.21.1 | ✅ | ✅ | ✅ | ✅ | — |
-| 1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 26.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 26.2 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 26.3 | ✅ | ✅ | ✅ | ✅ | ✅ |
-
-说明：
-
-- **Forge / NeoForge / Fabric**：沿用上游官方实现与发布产物，本仓库不改客户端/加载器代码
-- **Forge 26.x**：`mc-<ver>/forge` 独立模块（`forge` 分支），ForgeGradle 7 + Gradle 9.7.1 构建；已在 Forge 26.1 / 26.2 / 26.3 服务端实测加载
-- **Paper**：本仓库新增的服务端实现（`mc-<ver>/paper`），1.20.1 → 26.3 共 6 个版本（1.20.1 使用独立的 paperweight 构建链）
-- **Folia**：独立目录 `mc-<ver>/folia`（`PlatformScheduler` + `ServerThreads` + `folia-supported`），与 Paper 分开维护；1.20.1 / 1.21.11 / 26.1.2 / 26.2 / 26.3 共 5 个版本
-- Folia 官方未发布 1.21.1，故标 —
-- **1.20.1 Paper 的构建方式**：1.20.5 之前 Paper 运行时是 Spigot 映射（`FluidTypes` 等），CraftBukkit 包名带版本（`v1_20_R1`）。
-  该版本单独使用 paperweight `1.7.7` + dev-bundle `1.20.1` 编译，再由 `reobfJar` 产出 Spigot 映射插件；
-  Paper 模块在 `mc-1.20.1/paper`、Folia 模块在 `mc-1.20.1/folia`，各自用对应分支的 `settings-1201.gradle` 构建，不影响其他版本
-- **1.20.1 Folia**：官方已有 1.20.1 构建（build 17）；`mc-1.20.1/folia` 同样走 paperweight 构建链，已在 Folia 1.20.1 实测
-
-各平台实测细节：
-
-| 平台 | 版本 | 实测内容 |
-|---|---|---|
-| Paper | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.21.1 / 1.20.1 | 加载、生成缓存、自检 |
-| Folia | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.20.1 | 加载、生成缓存（1.20.1 已实测；客户端同步待实测） |
-| Forge | 26.3 / 26.2 / 26.1 | 加载、生成缓存（26.3 / 26.2）；26.1 仅验证加载 |
-
-
-## 功能 × 版本矩阵
-
-| 平台-版本 | 生成缓存 | 强制生成 | 单区域 | 半径 | 增量 | 状态 | 重载配置 | 自检 | 通知同步 | 客户端同步 | 实机测试 |
-|-----------|:------:|:------:|:-----:|:---:|:---:|:---:|:------:|:---:|:------:|:--------:|:------:|
-| paper-1.20.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅（生成/自检） |
-| folia-1.20.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅（生成/自检） |
-| paper-1.21.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| paper-1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| paper-26.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| paper-26.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| paper-26.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| folia-1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| folia-26.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| folia-26.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-| folia-26.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
-
-图例：
-
-- ⛔ 该平台无可用构建
-
-- ✅ 已实现并可用
-- ⚠️ 已实现、该版本尚未单独验证（代码与其他版本同构）
-- `客户端同步` 一列指「客户端发出 sync_request → 收到完整瓦片」的完整链路
-
-> 说明：功能代码在各版本间完全同构，差异只在 Paper/Folia 调度层；
-> `实机测试` 指该版本已在对应服务端启动并执行过命令/生成。
-
-## 发布
-
-| Release | 内容 |
+| 目录 | MC 版本 |
 |---|---|
-| `v1.0.4beta2` | Paper 插件（26.3 / 26.2 / 26.1 / 1.21.11 / 1.21.1） |
-| `folia-latest` | Folia 插件（26.3 / 26.2 / 26.1 / 1.21.11 / 1.20.1） |
+| `mc-1.20.1/fabric` | 1.20.1 |
+| `mc-1.21.1/fabric` | 1.21.1 |
+| `mc-1.21.11/fabric` | 1.21.11 |
+| `mc-26.1/fabric` | 26.1 |
+| `mc-26.2/fabric` | 26.2 |
+| `mc-26.3/fabric` | 26.3 |
+
+## 26.3 客户端 UI（本分支新增）
+
+- **暂停菜单入口**：在“开始游戏”右侧新增 `MapSyncer` 按钮，点击打开同步面板
+- **命令入口**：`/mapsyncer ui`
+- 面板内容：
+  - 服务端状态（已安装 / 未检测到）
+  - 当前维度
+  - 同步进度（处理数 / 总数）
+  - 按钮：同步当前维度、同步全部维度、取消同步、自动同步开/关、关闭
+- 实现方式：原版 `Screen` + `Button`，不依赖 Cloth Config / YACL 等第三方库
+- 26.3 API 适配：`GuiGraphicsExtractor`（`extractRenderState`）、`Minecraft#setScreenAndShow`、
+  `ResourceKey#identifier`、Fabric `Screens.getWidgets` 注入暂停页按钮
+
+> 状态：Fabric 26.3 构建通过；**客户端界面尚未真机验证**（暂停页按钮位置、进度刷新、置灰行为需要实机确认）。
+> 1.20.1 ~ 26.2 的 Fabric 模块暂未加入该 UI。
 
 ## 构建
 
+需要 **Gradle 9.7.1 + JDK 25**（Fabric Loom 1.16.3）：
+
 ```bash
-# Paper / Folia（二选一，代码相同）
-cp scripts/fastbuild/settings-paper.gradle settings.gradle
-gradle :mc-26.3:paper:build
-
-# Forge 26.x（forge 分支，需 Gradle 9.7.1 + JDK 25）
-cp scripts/fastbuild/settings-forge.gradle settings.gradle
-gradle :mc-26.3:forge:build
-
-# 1.20.1 Paper / Folia（paperweight 构建链，单独 settings；按所在分支选模块）
-cp scripts/fastbuild/settings-1201.gradle settings.gradle
-gradle :mc-1.20.1:paper:build   # paper 分支
-gradle :mc-1.20.1:folia:build   # folia 分支
+# 26.3（独立 settings，避免解析其他平台仓库）
+cp scripts/fastbuild/settings-fabric-263.gradle settings.gradle
+gradle :mc-26.3:fabric:build
 ```
 
-要求 JDK 25；1.21.1 / 1.21.11 构建时会自动用 tiny-remapper reobf 成 Spigot 映射。
-1.20.1 需要 Gradle 8.14 + paperweight 1.7.7（JDK 21 编译、`--release 17`），`reobfJar` 输出 Spigot 映射的
-`mapsyncer-<版本>-paper-1.20.1.jar`。
+产物：`mc-26.3/fabric/build/libs/mapsyncer-<版本>-fabric-26.3.jar`。
 
-## 分支说明
+其他版本使用 `scripts/fastbuild/settings-26.gradle`（含 Fabric/NeoForge 模块）。
 
-| 分支 | 用途 |
-|---|---|
-| `main` | 上游原样（文档不动） |
-| `develop` | 本分支：集成与验证，允许更新文档 |
-| `paper` | Paper 平台专属改动 |
-| `folia` | Folia 平台专属改动 |
+## 分支规则
 
-`develop` 合并到 `main` 时，Markdown 文件不随合并带入（取 `main` 版本）。
+- Fabric 改动只提交 `fabric` 分支
+- 验证通过后按需合并到 `develop` → `main`（合并时不带入本 README）
+- PR 只在明确要求时创建
+
+## 发布
+
+Fabric 官方包由上游 Release 提供；本分支的 26.3 UI 包尚未发布 Release。
