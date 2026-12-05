@@ -49,7 +49,7 @@ public class PlayerJoinHandlerLogic {
         if (mapCache.sharedXaero()) {
             // Xaero 原生转换不维护 generation_cache；在后台读取真实文件时间，不阻塞 Server 线程。
             java.util.concurrent.CompletableFuture.supplyAsync(mapCache::lastModifiedSeconds)
-                    .thenAccept(timestamp -> server.execute(() -> {
+                    .thenAccept(timestamp -> ServerThreads.execute(server, () -> {
                         if (server.getPlayerList().getPlayer(player.getUUID()) == player
                                 && ServerMapCache.snapshot().root().equals(mapCache.root())) {
                             NetworkManager.sendToPlayer(player, new ServerInstalledPayload(

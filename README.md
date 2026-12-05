@@ -9,6 +9,7 @@
 | `PlatformScheduler` | 调度适配层：Paper 走 Bukkit 调度器；Folia 通过反射调用 `GlobalRegionScheduler` / `AsyncScheduler` / `EntityScheduler` |
 | 玩家发包 | 从“回主线程”改为“回到该玩家所属 region 线程” |
 | `plugin.yml` | 增加 `folia-supported: true`，否则 Folia 拒绝加载 |
+| `ServerThreads` | 替换 `MinecraftServer#execute`（Folia 会抛 `UnsupportedOperationException`），改走全局区域调度器 |
 
 反射实现，不依赖 `dev.folia:folia-api`，因此 Paper 与 Folia 共用同一个 jar。
 

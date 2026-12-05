@@ -277,7 +277,7 @@ public class IncrementalUpdateHandlerLogic {
 
             if (currentServer.getPlayerList().getPlayerCount() == 0) {
                 LOGGER.info("No players online after incremental update, stopping handler to save resources");
-                currentServer.execute(IncrementalUpdateHandlerLogic.this::stop);
+                ServerThreads.execute(currentServer, IncrementalUpdateHandlerLogic.this::stop);
             }
         });
         return true;

@@ -210,7 +210,7 @@ public class CacheCommandHandler {
             Runnable callback = ConversionOrchestrator.generateDimensionForce(server, dimensionId)
                     ? onSuccess : onFailure;
             if (callback != null) {
-                server.execute(callback);
+                ServerThreads.execute(server, callback);
             }
         }, "xaero-map-generator");
         worker.start();

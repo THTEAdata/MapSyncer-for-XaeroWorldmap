@@ -54,6 +54,9 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         networkHandler = new PaperNetworkHandler(this);
         NetworkManager.initialize(networkHandler);
 
+        // Folia 兼容：把 server.execute 转到全局区域调度器
+        com.mapsyncer.server.ServerThreads.setRunner((srv, task) -> PlatformScheduler.runGlobal(this, task));
+
         getServer().getMessenger().registerIncomingPluginChannel(this, "mapsyncer:sync_request", this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:sync_response");
         getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:sync_progress");

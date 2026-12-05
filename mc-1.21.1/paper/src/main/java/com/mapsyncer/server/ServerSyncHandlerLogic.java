@@ -444,7 +444,7 @@ public class ServerSyncHandlerLogic {
         if (server == null) {
             return;
         }
-        server.execute(() -> {
+        ServerThreads.execute(server, () -> {
             ServerPlayer sp = server.getPlayerList().getPlayer(playerId);
             if (sp != null) {
                 LOGGER.info("Notifying player {} to retry sync request (partial timeout)", playerId);
@@ -631,7 +631,7 @@ public class ServerSyncHandlerLogic {
      * 版本号由 {@link ServerSyncSession#finalizeSession(UUID)} 移除。
      */
     private static void finalizePlayerSync(MinecraftServer server, UUID playerId, int version) {
-        server.execute(() -> {
+        ServerThreads.execute(server, () -> {
             if (ServerSyncSession.isCurrent(playerId, version)) finalizePlayerSync(playerId);
         });
     }
@@ -771,7 +771,7 @@ public class ServerSyncHandlerLogic {
         requestPartLastActivity.remove(playerId);
         requestPartFirstActivity.remove(playerId);
 
-        // 递增版本号，用于标记此次请求（旧请求的 server.execute() 任务会通过版本号自过滤）
+        // 递增版本号，用于标记此次请求（旧请求的 ServerThreads.execute(server, ) 任务会通过版本号自过滤）
         int syncVersion = globalSyncVersion.incrementAndGet();
 
         // 如果玩家已经在同步中，先中断旧的同步线程（保留即将 assign 的新 version）
@@ -886,7 +886,7 @@ public class ServerSyncHandlerLogic {
      * 在主线程执行任务前检查版本号是否匹配（旧请求的入队任务自动丢弃）。
      */
     private static void enqueueIfCurrent(MinecraftServer server, UUID playerId, int version, Consumer<ServerPlayer> task) {
-        server.execute(() -> {
+        ServerThreads.execute(server, () -> {
             if (!ServerSyncSession.isCurrent(playerId, version)) {
                 return;
             }
