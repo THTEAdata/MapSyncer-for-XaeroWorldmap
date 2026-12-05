@@ -3,6 +3,7 @@ package com.mapsyncer;
 import com.mapsyncer.client.MapPacketHandler;
 import com.mapsyncer.client.MapPacketReceiver;
 import com.mapsyncer.client.MapSyncerCommand;
+import com.mapsyncer.client.ui.PauseMenuIntegration;
 import com.mapsyncer.client.SyncProgressTracker;
 import com.mapsyncer.client.SyncResumeHelper;
 import com.mapsyncer.config.ModConfig;
@@ -43,6 +44,9 @@ public class MapSyncerClient implements ClientModInitializer {
             MapSyncerCommand.registerClientCommands(dispatcher);
             LOGGER.info("Client commands registered");
         });
+
+        // 暂停菜单入口
+        PauseMenuIntegration.register();
 
         // 注册客户端连接事件
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

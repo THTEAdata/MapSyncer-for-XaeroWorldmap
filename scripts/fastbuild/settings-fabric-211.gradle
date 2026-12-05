@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.shedaniel.me/' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        mavenCentral()
+    }
+}
+rootProject.name = mod_id
+include 'libs:core'
+include 'libs:lz4-relocated'
+include 'libs:platform-api'
+include 'libs:common'
+include 'libs:mc-26'
+include 'mc-1.21.1:fabric'

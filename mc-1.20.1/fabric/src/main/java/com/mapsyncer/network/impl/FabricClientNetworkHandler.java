@@ -2,12 +2,15 @@ package com.mapsyncer.network.impl;
 
 import com.mapsyncer.network.FabricPayloadAdapters;
 import com.mapsyncer.network.PayloadContext;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.SyncProgressPayload;
 import com.mapsyncer.network.payload.SyncResponsePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import io.netty.buffer.Unpooled;
 
 /**
  * Fabric 1.20.1 客户端网络处理器
@@ -71,6 +74,29 @@ public class FabricClientNetworkHandler {
                     }
                 }
         );
+
+        ClientPlayNetworking.registerGlobalReceiver(
+                FabricPayloadAdapters.ADMIN_RESULT_ID,
+                (client, handler, buf, responseSender) -> {
+                    if (networkHandler != null) {
+                        var h = networkHandler.getAdminResultHandler();
+                        if (h != null) {
+                            String action = buf.readUtf();
+                            boolean ok = buf.readBoolean();
+                            String message = buf.readUtf();
+                            h.accept(new AdminResultPayload(action, ok, message), new PayloadContext(client));
+                        }
+                    }
+                }
+        );
+    }
+
+    /** 客户端发送管理动作 */
+    public static void sendAdminAction(AdminActionPayload payload) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeUtf(payload.action());
+        buf.writeUtf(payload.arg());
+        ClientPlayNetworking.send(FabricPayloadAdapters.ADMIN_ACTION_ID, buf);
     }
 
     /**

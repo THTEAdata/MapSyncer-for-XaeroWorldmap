@@ -3,6 +3,9 @@ package com.mapsyncer.network.impl;
 import com.mapsyncer.network.FabricPayloadAdapters;
 import com.mapsyncer.network.NetworkHandler;
 import com.mapsyncer.network.PayloadContext;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.server.AdminServerHandler;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.SyncProgressPayload;
 import com.mapsyncer.network.payload.SyncRequestPayload;
@@ -10,6 +13,8 @@ import com.mapsyncer.network.payload.SyncResponsePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import io.netty.buffer.Unpooled;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +35,7 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
     private BiConsumer<SyncProgressPayload, PayloadContext> syncProgressHandler;
     private BiConsumer<ServerInstalledPayload, PayloadContext> serverInstalledHandler;
     private BiConsumer<SyncRequestPayload, PayloadContext> syncRequestHandler;
+    private BiConsumer<AdminResultPayload, PayloadContext> adminResultHandler;
 
     /**
      * 服务端 handler 上下文持有者
@@ -49,6 +55,23 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
                     }
                 }
         );
+
+        ServerPlayNetworking.registerGlobalReceiver(
+                FabricPayloadAdapters.ADMIN_ACTION_ID,
+                (server, player, handler, buf, responseSender) -> {
+                    String action = buf.readUtf();
+                    String arg = buf.readUtf();
+                    server.execute(() -> {
+                        var result = AdminServerHandler.handle(player, action, arg);
+                        player.sendSystemMessage(Component.literal("[MapSyncer] " + result.message()));
+                        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
+                        out.writeUtf(result.action());
+                        out.writeBoolean(result.ok());
+                        out.writeUtf(result.message());
+                        ServerPlayNetworking.send(player, FabricPayloadAdapters.ADMIN_RESULT_ID, out);
+                    });
+                }
+        );
     }
 
     /**
@@ -59,6 +82,18 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
      */
     public void registerClientHandlers() {
         FabricClientNetworkHandler.init(this);
+    }
+
+    public void sendAdminAction(AdminActionPayload payload) {
+        FabricClientNetworkHandler.sendAdminAction(payload);
+    }
+
+    public void setAdminResultHandler(BiConsumer<AdminResultPayload, PayloadContext> handler) {
+        this.adminResultHandler = handler;
+    }
+
+    public BiConsumer<AdminResultPayload, PayloadContext> getAdminResultHandler() {
+        return adminResultHandler;
     }
 
     public BiConsumer<SyncResponsePayload, PayloadContext> getSyncResponseHandler() {

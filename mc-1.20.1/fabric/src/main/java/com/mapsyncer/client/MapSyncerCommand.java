@@ -21,6 +21,12 @@ public class MapSyncerCommand {
                         .executes(ctx -> { MapSyncerCommandLogic.showHelp(false); return Command.SINGLE_SUCCESS; })
                         .then(ClientCommandManager.literal("help")
                                 .executes(ctx -> { MapSyncerCommandLogic.showHelp(false); return Command.SINGLE_SUCCESS; }))
+                        .then(ClientCommandManager.literal("ui")
+                                .executes(ctx -> {
+                                    net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                                    mc.setScreen(new com.mapsyncer.client.ui.MapSyncerScreen(mc.screen));
+                                    return Command.SINGLE_SUCCESS;
+                                }))
                         .then(ClientCommandManager.literal("sync")
                                 .executes(ctx -> MapSyncerCommandLogic.executeSyncCurrentDim())
                                 .then(ClientCommandManager.literal("all")

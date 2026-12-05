@@ -4,6 +4,8 @@ import com.mapsyncer.MapSyncer;
 import com.mapsyncer.network.payload.ChunkMapData;
 import com.mapsyncer.network.payload.SyncResponseWireCodec;
 import com.mapsyncer.network.payload.ClientMeta;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.ServerInstalledWireCodec;
 import com.mapsyncer.network.payload.SyncProgressPayload;
@@ -21,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fabric 1.21.11 Payload 适配器
+ * Fabric 26.x Payload 适配器
  *
  * 将 platform-api 中的平台无关 Payload 包装为 Fabric CustomPacketPayload，
  * 并提供 StreamCodec 用于序列化/反序列化。
@@ -38,6 +40,10 @@ public class FabricPayloadAdapters {
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, "sync_progress"));
     public static final CustomPacketPayload.Type<ServerInstalledWrapper> SERVER_INSTALLED_TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, "server_installed"));
+    public static final CustomPacketPayload.Type<AdminActionWrapper> ADMIN_ACTION_TYPE =
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, AdminActionPayload.ID));
+    public static final CustomPacketPayload.Type<AdminResultWrapper> ADMIN_RESULT_TYPE =
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, AdminResultPayload.ID));
 
     // ===== StreamCodec 定义 =====
 
@@ -57,6 +63,25 @@ public class FabricPayloadAdapters {
             StreamCodec.of(
                     (buf, wrapper) -> writeSyncProgress(buf, wrapper.payload()),
                     buf -> new SyncProgressWrapper(readSyncProgress(buf))
+            );
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, AdminActionWrapper> ADMIN_ACTION_CODEC =
+            StreamCodec.of(
+                    (buf, wrapper) -> {
+                        buf.writeUtf(wrapper.payload().action());
+                        buf.writeUtf(wrapper.payload().arg());
+                    },
+                    buf -> new AdminActionWrapper(new AdminActionPayload(buf.readUtf(), buf.readUtf()))
+            );
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, AdminResultWrapper> ADMIN_RESULT_CODEC =
+            StreamCodec.of(
+                    (buf, wrapper) -> {
+                        buf.writeUtf(wrapper.payload().action());
+                        buf.writeBoolean(wrapper.payload().ok());
+                        buf.writeUtf(wrapper.payload().message());
+                    },
+                    buf -> new AdminResultWrapper(new AdminResultPayload(buf.readUtf(), buf.readBoolean(), buf.readUtf()))
             );
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerInstalledWrapper> SERVER_INSTALLED_CODEC =
@@ -86,6 +111,14 @@ public class FabricPayloadAdapters {
         public Type<? extends CustomPacketPayload> type() {
             return SYNC_PROGRESS_TYPE;
         }
+    }
+
+    public record AdminActionWrapper(AdminActionPayload payload) implements CustomPacketPayload {
+        @Override public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return ADMIN_ACTION_TYPE; }
+    }
+
+    public record AdminResultWrapper(AdminResultPayload payload) implements CustomPacketPayload {
+        @Override public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return ADMIN_RESULT_TYPE; }
     }
 
     public record ServerInstalledWrapper(ServerInstalledPayload payload) implements CustomPacketPayload {

@@ -35,6 +35,8 @@ public class FabricPayloadAdapters {
     public static final ResourceLocation SYNC_RESPONSE_ID = new ResourceLocation(MapSyncer.MOD_ID, "sync_response");
     public static final ResourceLocation SYNC_PROGRESS_ID = new ResourceLocation(MapSyncer.MOD_ID, "sync_progress");
     public static final ResourceLocation SERVER_INSTALLED_ID = new ResourceLocation(MapSyncer.MOD_ID, "server_installed");
+    public static final ResourceLocation ADMIN_ACTION_ID = new ResourceLocation(MapSyncer.MOD_ID, "admin_action");
+    public static final ResourceLocation ADMIN_RESULT_ID = new ResourceLocation(MapSyncer.MOD_ID, "admin_result");
 
     // ===== 同步请求 =====
 

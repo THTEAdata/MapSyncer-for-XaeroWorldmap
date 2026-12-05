@@ -3,6 +3,7 @@ package com.mapsyncer;
 import com.mapsyncer.client.MapPacketHandler;
 import com.mapsyncer.client.MapPacketReceiver;
 import com.mapsyncer.client.MapSyncerCommand;
+import com.mapsyncer.client.ui.PauseMenuIntegration;
 import com.mapsyncer.client.SyncResumeHelper;
 import com.mapsyncer.config.ModConfig;
 import com.mapsyncer.network.impl.FabricNetworkHandler;

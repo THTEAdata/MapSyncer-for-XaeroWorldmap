@@ -3,6 +3,8 @@ package com.mapsyncer.network.impl;
 import com.mapsyncer.network.FabricPayloadAdapters;
 import com.mapsyncer.network.NetworkHandler;
 import com.mapsyncer.network.PayloadContext;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.SyncProgressPayload;
 import com.mapsyncer.network.payload.SyncRequestPayload;
@@ -16,9 +18,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 /**
- * Fabric 1.21.1 网络处理器实现
+ * Fabric 1.21.11 网络处理器实现
  *
- * <p>Fabric 1.21.1 使用 Fabric Networking API v1 (PayloadTypeRegistry + CustomPacketPayload + StreamCodec)</p>
+ * <p>使用 Fabric Networking API v1 (PayloadTypeRegistry + CustomPacketPayload + StreamCodec)</p>
  * <p>Payload DTOs 在 platform-api 中定义为平台无关的纯 record，通过 FabricPayloadAdapters 包装为 CustomPacketPayload。</p>
  * <p>类型安全：PLAYER_TYPE=ServerPlayer, EVENT_TYPE=Object</p>
  */
@@ -28,6 +30,7 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
     private BiConsumer<SyncProgressPayload, PayloadContext> syncProgressHandler;
     private BiConsumer<ServerInstalledPayload, PayloadContext> serverInstalledHandler;
     private BiConsumer<SyncRequestPayload, PayloadContext> syncRequestHandler;
+    private BiConsumer<AdminResultPayload, PayloadContext> adminResultHandler;
 
     /** 防止 Payload 类型被重复注册（集成客户端环境下 main + client 入口点各调用一次） */
     private final AtomicBoolean payloadTypesRegistered = new AtomicBoolean(false);
@@ -56,6 +59,14 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
                 FabricPayloadAdapters.SERVER_INSTALLED_TYPE,
                 FabricPayloadAdapters.SERVER_INSTALLED_CODEC
         );
+        PayloadTypeRegistry.playC2S().register(
+                FabricPayloadAdapters.ADMIN_ACTION_TYPE,
+                FabricPayloadAdapters.ADMIN_ACTION_CODEC
+        );
+        PayloadTypeRegistry.playS2C().register(
+                FabricPayloadAdapters.ADMIN_RESULT_TYPE,
+                FabricPayloadAdapters.ADMIN_RESULT_CODEC
+        );
     }
 
     @Override
@@ -69,6 +80,10 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
                 syncRequestHandler.accept(wrapper.payload(), new PayloadContext(context));
             }
         });
+
+        ServerPlayNetworking.registerGlobalReceiver(FabricPayloadAdapters.ADMIN_ACTION_TYPE, (wrapper, context) ->
+                context.server().execute(() ->
+                        com.mapsyncer.server.AdminServerHandler.handle(context.player(), wrapper.payload())));
     }
 
     /**
@@ -95,6 +110,21 @@ public class FabricNetworkHandler implements NetworkHandler<ServerPlayer, Object
                 serverInstalledHandler.accept(wrapper.payload(), new PayloadContext(context));
             }
         });
+
+        ClientPlayNetworking.registerGlobalReceiver(FabricPayloadAdapters.ADMIN_RESULT_TYPE, (wrapper, context) -> {
+            if (adminResultHandler != null) {
+                adminResultHandler.accept(wrapper.payload(), new PayloadContext(context));
+            }
+        });
+    }
+
+    /** 客户端发送管理动作（服务端会校验 OP） */
+    public void sendAdminAction(AdminActionPayload payload) {
+        ClientPlayNetworking.send(new FabricPayloadAdapters.AdminActionWrapper(payload));
+    }
+
+    public void setAdminResultHandler(BiConsumer<AdminResultPayload, PayloadContext> handler) {
+        this.adminResultHandler = handler;
     }
 
     @Override
