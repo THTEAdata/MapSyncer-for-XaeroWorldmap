@@ -16,4 +16,6 @@ rootProject.name = mod_id
 include 'libs:core'
 include 'libs:platform-api'
 include 'libs:lz4-relocated'
+include 'mc-26.1:forge'
+include 'mc-26.2:forge'
 include 'mc-26.3:forge'
