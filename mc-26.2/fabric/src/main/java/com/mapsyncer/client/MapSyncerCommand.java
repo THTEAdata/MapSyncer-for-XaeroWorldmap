@@ -4,6 +4,8 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.client.Minecraft;
+import com.mapsyncer.client.ui.MapSyncerScreen;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.resources.Identifier;
 
@@ -21,6 +23,12 @@ public class MapSyncerCommand {
                         .executes(ctx -> { MapSyncerCommandLogic.showHelp(false); return Command.SINGLE_SUCCESS; })
                         .then(ClientCommands.literal("help")
                                 .executes(ctx -> { MapSyncerCommandLogic.showHelp(false); return Command.SINGLE_SUCCESS; }))
+                        .then(ClientCommands.literal("ui")
+                                .executes(ctx -> {
+                                    Minecraft mc = Minecraft.getInstance();
+                                    mc.setScreenAndShow(new MapSyncerScreen(null));
+                                    return Command.SINGLE_SUCCESS;
+                                }))
                         .then(ClientCommands.literal("sync")
                                 .executes(ctx -> MapSyncerCommandLogic.executeSyncCurrentDim())
                                 .then(ClientCommands.literal("all")
