@@ -54,6 +54,16 @@ Folia 1.21.11 对 `plugin.yml` 旧式命令支持有缺陷，控制台执行会�
 `CommandSourceStack.getLevel() is null`。已把 1.21.11 模块改为 **Brigadier 注册**
 （`LifecycleEvents.COMMANDS`），并从 `plugin.yml` 移除 `commands` 段。
 
+## 发布
+
+`folia-latest`（Pre-release）包含 1.20.1 / 1.21.11 / 26.1 / 26.2 / 26.3 五个包：
+
+```
+mapsyncer-1.0.4Beta2-0001-folia-<MC>.jar
+```
+
+Pre-release 命名带测试号（0001 本轮，后续递增）；正式版使用官方命名、不带测试号。
+
 ## 未验证
 
 - Folia 26.1 / 26.2 / 1.21.x 运行时（代码同构，理论可用）
