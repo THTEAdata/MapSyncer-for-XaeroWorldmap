@@ -10,6 +10,8 @@
 | 玩家发包 | 从“回主线程”改为“回到该玩家所属 region 线程” |
 | `plugin.yml` | 增加 `folia-supported: true`，否则 Folia 拒绝加载 |
 | `ServerThreads` | 替换 `MinecraftServer#execute`（Folia 会抛 `UnsupportedOperationException`），改走全局区域调度器 |
+| 插件名 / 版本 | `MapSyncerFolia` / `1.0.4-folia-<mc>`，数据目录 `plugins/MapSyncerFolia` |
+| 配置迁移 | 首次启动时若存在 `plugins/MapSyncerPaper`，自动复制 `config.yml` 与 properties |
 
 反射实现，不依赖 `dev.folia:folia-api`，因此 Paper 与 Folia 共用同一个 jar。
 

@@ -37,8 +37,29 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
     private MinecraftServer mcServer;
     private boolean platformReady = false;
 
+    /** 从 Paper 版数据目录迁移配置（plugins/MapSyncerPaper → plugins/MapSyncerFolia） */
+    private void migrateDataFolder() {
+        try {
+            java.io.File data = getDataFolder();
+            java.io.File legacy = new java.io.File(data.getParentFile(), "MapSyncerPaper");
+            if (!data.exists() && legacy.isDirectory()) {
+                data.mkdirs();
+                for (String n : new String[]{"config.yml", "mapsyncer-server.properties"}) {
+                    java.io.File f = new java.io.File(legacy, n);
+                    if (f.isFile()) {
+                        java.nio.file.Files.copy(f.toPath(), new java.io.File(data, n).toPath());
+                    }
+                }
+                getLogger().info("migrated config from plugins/MapSyncerPaper");
+            }
+        } catch (Throwable t) {
+            getLogger().warning("data folder migration failed: " + t);
+        }
+    }
+
     @Override
     public void onEnable() {
+        migrateDataFolder();
         migrateLegacyConfig();
         try {
             saveDefaultConfig();

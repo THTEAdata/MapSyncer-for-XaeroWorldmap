@@ -4,7 +4,7 @@ plugins {
 }
 
 group = mod_group_id
-version = mod_version + '-paper-' + '26.1'
+version = mod_version + '-folia-' + '26.1'
 
 base {
     archivesName = mod_id
