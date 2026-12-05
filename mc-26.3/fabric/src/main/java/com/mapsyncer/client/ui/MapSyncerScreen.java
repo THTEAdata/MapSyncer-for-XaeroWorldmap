@@ -57,6 +57,14 @@ public class MapSyncerScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("关闭"), b -> this.onClose())
                 .bounds(cx - 100, y + 108, 200, 20).build());
+
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(
+                net.minecraft.server.permissions.PermissionLevel.OWNERS))) {
+            this.addRenderableWidget(Button.builder(Component.literal("管理"), b ->
+                            Minecraft.getInstance().setScreenAndShow(new AdminScreen(this)))
+                    .bounds(cx - 100, y + 132, 200, 20).build());
+        }
     }
 
     private void refresh() {
