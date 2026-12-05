@@ -19,21 +19,22 @@
 
 | 模块 | Paper/Folia 版本 |
 |---|---|
-| `mc-1.21.11/paper` | 1.21.11 |
-| `mc-26.1/paper` | 26.1.2 |
-| `mc-26.2/paper` | 26.2 |
-| `mc-26.3/paper` | 26.3 |
+| `mc-1.20.1/folia` | 1.20.1（paperweight 构建，见 `settings-1201.gradle`） |
+| `mc-1.21.11/folia` | 1.21.11 |
+| `mc-26.1/folia` | 26.1.2 |
+| `mc-26.2/folia` | 26.2 |
+| `mc-26.3/folia` | 26.3 |
 
 ## 关于 1.21.1
 
 Folia 官方没有发布 1.21.1 版本，因此本分支不提供 `folia-1.21.1` 包。
-`mc-1.21.1/paper` 模块只在 `paper` 分支用于 Paper 服务端。
+本分支不再保留 `mc-*/paper` 目录，Paper 代码统一在 `paper` 分支。
 
 ## 构建
 
 ```bash
-cp scripts/fastbuild/settings-paper.gradle settings.gradle
-gradle :mc-26.3:paper:build
+cp scripts/fastbuild/settings-folia.gradle settings.gradle
+gradle :mc-26.3:folia:build
 ```
 
 ## 实测
