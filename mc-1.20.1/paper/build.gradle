@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'io.papermc.paperweight.userdev' version '1.7.7'
+    id 'com.gradleup.shadow' version '8.3.11'
+}
+
+group = mod_group_id
+version = mod_version + '-paper-' + '1.20.1'
+
+base { archivesName = mod_id }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+}
+
+dependencies {
+    paperweight.paperDevBundle("1.20.1-R0.1-SNAPSHOT")
+    implementation 'org.lz4:lz4-java:1.8.0'
+    compileOnly 'org.slf4j:slf4j-api:2.0.9'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('plugin.yml') { expand version: project.version }
+}
+
+shadowJar {
+    archiveClassifier = ''
+    relocate 'net.jpountz', 'com.mapsyncer.net.jpountz'
+    exclude 'net/jpountz/util/linux/**'
+    exclude 'net/jpountz/util/darwin/**'
+    exclude 'net/jpountz/util/win32/**'
+    exclude 'META-INF/versions/9/module-info.class'
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.RSA'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.named('build') { dependsOn 'reobfJar' }
