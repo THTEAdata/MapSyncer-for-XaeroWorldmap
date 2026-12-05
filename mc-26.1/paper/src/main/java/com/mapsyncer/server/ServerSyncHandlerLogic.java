@@ -333,27 +333,15 @@ public class ServerSyncHandlerLogic {
             ResourceKey<Level> startDimension, int syncVersion) {
         for (int attempt = 1; attempt <= PLAYER_VALIDATION_MAX_ATTEMPTS; attempt++) {
             try {
-                boolean valid = server.submit(() -> {
-                    if (!ServerSyncSession.isCurrent(playerId, syncVersion)) {
-                        return false;
+                java.util.concurrent.CompletableFuture<Boolean> future = new java.util.concurrent.CompletableFuture<>();
+                ServerThreads.execute(server, () -> {
+                    try {
+                        future.complete(validatePlayerOnServerThread(server, playerId, startDimension, syncVersion));
+                    } catch (Throwable t) {
+                        future.completeExceptionally(t);
                     }
-                    if (!syncingPlayers.contains(playerId)) {
-                        return false;
-                    }
-                    ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-                    if (player == null || player.connection == null) {
-                        return false;
-                    }
-                    if (startDimension != null && !player.level().dimension().equals(startDimension)) {
-                        LOGGER.info("Player {} changed dimension from {} to {}, aborting sync",
-                                playerId, DimensionApiHelper.getDimId(startDimension),
-                                DimensionApiHelper.getDimId(player.level().dimension()));
-                        syncingPlayers.remove(playerId);
-                        playerSyncDimensions.remove(playerId);
-                        return false;
-                    }
-                    return true;
-                }).get(PLAYER_VALIDATION_TIMEOUT_SEC, TimeUnit.SECONDS);
+                });
+                boolean valid = future.get(PLAYER_VALIDATION_TIMEOUT_SEC, TimeUnit.SECONDS);
                 return valid ? PlayerCheckResult.VALID : PlayerCheckResult.INVALID;
             } catch (java.util.concurrent.TimeoutException e) {
                 LOGGER.warn("Player {} validation timed out (attempt {}/{})", playerId, attempt,
@@ -370,6 +358,30 @@ public class ServerSyncHandlerLogic {
             }
         }
         return PlayerCheckResult.TIMEOUT;
+    }
+
+    /** 在服务器线程（Folia 为全局区域线程）上执行实际校验 */
+    private static boolean validatePlayerOnServerThread(MinecraftServer server, UUID playerId,
+            ResourceKey<Level> startDimension, int syncVersion) {
+        if (!ServerSyncSession.isCurrent(playerId, syncVersion)) {
+            return false;
+        }
+        if (!syncingPlayers.contains(playerId)) {
+            return false;
+        }
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        if (player == null || player.connection == null) {
+            return false;
+        }
+        if (startDimension != null && !player.level().dimension().equals(startDimension)) {
+            LOGGER.info("Player {} changed dimension from {} to {}, aborting sync",
+                    playerId, DimensionApiHelper.getDimId(startDimension),
+                    DimensionApiHelper.getDimId(player.level().dimension()));
+            syncingPlayers.remove(playerId);
+            playerSyncDimensions.remove(playerId);
+            return false;
+        }
+        return true;
     }
 
     private static void notifySyncAborted(MinecraftServer server, UUID playerId, int syncVersion, String reason) {
