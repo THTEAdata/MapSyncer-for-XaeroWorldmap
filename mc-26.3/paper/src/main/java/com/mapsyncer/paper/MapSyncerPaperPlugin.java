@@ -55,6 +55,8 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         NetworkManager.initialize(networkHandler);
 
         getServer().getMessenger().registerIncomingPluginChannel(this, "mapsyncer:sync_request", this);
+        getServer().getMessenger().registerIncomingPluginChannel(this, "mapsyncer:admin_action", this);
+        getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:admin_result");
         getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:sync_response");
         getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:sync_progress");
         getServer().getMessenger().registerOutgoingPluginChannel(this, "mapsyncer:server_installed");
@@ -601,6 +603,130 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
 
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] message) {
-        networkHandler.onPluginMessage(player, channel, message);
+        if ("mapsyncer:admin_action".equals(channel)) {
+            handleAdminAction(player, message);
+            return;
+        }
+        if (networkHandler != null) {
+            networkHandler.onPluginMessage(player, channel, message);
+        }
+    }
+
+    /** 处理 Fabric 客户端发来的 OP 管理动作 */
+    private void handleAdminAction(Player player, byte[] message) {
+        String action = "";
+        try {
+            net.minecraft.network.FriendlyByteBuf in = new net.minecraft.network.FriendlyByteBuf(
+                    io.netty.buffer.Unpooled.wrappedBuffer(message));
+            action = in.readUtf();
+            String arg = in.readUtf();
+
+            if (!player.isOp() && !player.hasPermission("mapsyncer.admin")) {
+                replyAdmin(player, action, false, "需要 OP 或 mapsyncer.admin 权限");
+                return;
+            }
+
+            boolean ok = true;
+            String msg;
+            switch (action) {
+                case "generate_all" -> {
+                    player.performCommand("mapsyncerpaper generate all");
+                    msg = "已开始生成全部维度";
+                }
+                case "force_current" -> {
+                    String dim = switch (player.getWorld().getEnvironment()) {
+                        case NETHER -> "minecraft:the_nether";
+                        case THE_END -> "minecraft:the_end";
+                        default -> "minecraft:overworld";
+                    };
+                    player.performCommand("mapsyncerpaper generate " + dim + " --force");
+                    msg = "已开始强制重生成 " + dim;
+                }
+                case "set_radius" -> {
+                    int radius;
+                    try {
+                        radius = Integer.parseInt(arg.trim());
+                    } catch (NumberFormatException e) {
+                        replyAdmin(player, action, false, "半径必须是整数");
+                        return;
+                    }
+                    if (radius < 0 || radius > 64) {
+                        replyAdmin(player, action, false, "半径范围 0~64");
+                        return;
+                    }
+                    player.performCommand("mapsyncerpaper radius " + radius);
+                    msg = "同步半径已设为 " + radius;
+                }
+                case "reload_config" -> {
+                    player.performCommand("mapsyncerpaper reloadconfig");
+                    msg = "配置已重载";
+                }
+                case "selftest" -> {
+                    player.performCommand("mapsyncerpaper selftest");
+                    msg = "自检已执行，结果见聊天";
+                }
+                case "cancel" -> {
+                    ConversionOrchestrator.requestCancel();
+                    msg = "已请求取消当前生成（在下一个区域/维度边界生效）";
+                }
+                case "status" -> msg = paperCacheStatus();
+                case "cache_stats" -> msg = paperCacheStats();
+                default -> {
+                    ok = false;
+                    msg = "未知动作: " + action;
+                }
+            }
+            replyAdmin(player, action, ok, msg);
+        } catch (Throwable t) {
+            replyAdmin(player, action, false, "处理失败: " + t);
+        }
+    }
+
+    private void replyAdmin(Player player, String action, boolean ok, String message) {
+        try {
+            io.netty.buffer.ByteBuf out = io.netty.buffer.Unpooled.buffer();
+            net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(out);
+            buf.writeUtf(action == null ? "" : action);
+            buf.writeBoolean(ok);
+            buf.writeUtf(message == null ? "" : message);
+            player.sendPluginMessage(this, "mapsyncer:admin_result", io.netty.buffer.ByteBufUtil.getBytes(out));
+        } catch (Throwable t) {
+            getLogger().warning("admin_result send failed: " + t);
+        }
+    }
+
+    private String paperCacheStatus() {
+        try {
+            java.nio.file.Path root = ServerMapCache.snapshot().root().toAbsolutePath().normalize();
+            long zips = 0;
+            if (java.nio.file.Files.isDirectory(root)) {
+                try (var walk = java.nio.file.Files.walk(root)) {
+                    zips = walk.filter(p -> p.getFileName().toString().endsWith(".zip")).count();
+                }
+            }
+            return "缓存目录: " + root + "，zip: " + zips;
+        } catch (Throwable t) {
+            return "状态读取失败: " + t;
+        }
+    }
+
+    private String paperCacheStats() {
+        try {
+            java.nio.file.Path root = ServerMapCache.snapshot().root().toAbsolutePath().normalize();
+            if (!java.nio.file.Files.isDirectory(root)) return "缓存目录不存在: " + root;
+            long files = 0;
+            long bytes = 0;
+            try (var walk = java.nio.file.Files.walk(root)) {
+                for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) walk::iterator) {
+                    if (java.nio.file.Files.isRegularFile(p)) {
+                        files++;
+                        bytes += java.nio.file.Files.size(p);
+                    }
+                }
+            }
+            return "缓存统计: " + files + " 个文件，" + (bytes / 1024) + " KB，目录 " + root;
+        } catch (Throwable t) {
+            return "统计失败: " + t;
+        }
     }
 }

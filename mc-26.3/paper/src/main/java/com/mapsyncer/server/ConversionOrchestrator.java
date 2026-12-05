@@ -62,6 +62,17 @@ public class ConversionOrchestrator {
 
     /** 是否正在运行转换任务 */
     private static final AtomicBoolean isRunning = new AtomicBoolean(false);
+    private static volatile boolean cancelRequested = false;
+
+    /** 请求取消当前生成（在下一个区域/维度边界生效） */
+    public static void requestCancel() {
+        cancelRequested = true;
+        LOGGER.info("Generation cancel requested");
+    }
+
+    public static boolean isCancelRequested() {
+        return cancelRequested;
+    }
 
     /** 已处理的区域数量（原子变量，支持并发更新） */
     private static final AtomicInteger processedCountAtomic = new AtomicInteger(0);
@@ -192,6 +203,7 @@ public class ConversionOrchestrator {
             LOGGER.warn("Conversion already in progress, rejecting generateAll");
             return false;
         }
+        cancelRequested = false;
         processedCount = 0;
         skippedCount.set(0);
         convertedCountAtomic.set(0);
@@ -211,6 +223,10 @@ public class ConversionOrchestrator {
         LOGGER.info("Starting conversion of {} regions across {} dimensions", totalCount, allRegions.size());
         try {
             for (DimensionRegions dimRegions : allRegions) {
+                if (cancelRequested) {
+                    LOGGER.info("Generation cancelled before dimension {}", dimRegions.dimension());
+                    break;
+                }
                 convertDimension(server, dimRegions, null);
             }
         } finally {
@@ -605,6 +621,7 @@ public class ConversionOrchestrator {
         Set<RegionCoords> validRegions = new HashSet<>(allRegions);
 
         for (RegionCoords coords : coordsToProcess) {
+            if (cancelRequested) break;
             if (!validRegions.contains(coords)) continue;
 
             java.util.concurrent.Future<?> future = executor.submit(() ->
@@ -650,6 +667,7 @@ public class ConversionOrchestrator {
         List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
 
         for (RegionCoords coords : allRegions) {
+            if (cancelRequested) break;
             if (processedRegions.contains(coords)) continue;
 
             boolean allExist = true;
