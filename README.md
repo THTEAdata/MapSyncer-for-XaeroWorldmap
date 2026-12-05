@@ -45,13 +45,14 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 | 1.20.1 | ✅ | — | ✅ | ✅ | ✅ |
 | 1.21.1 | ✅ | ✅ | ✅ | ✅ | — |
 | 1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 26.1 | — | ✅ | ✅ | ✅ | ✅ |
-| 26.2 | — | ✅ | ✅ | ✅ | ✅ |
-| 26.3 | — | ✅ | ✅ | ✅ | ✅ |
+| 26.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 26.2 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 26.3 | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 说明：
 
 - **Forge / NeoForge / Fabric**：沿用上游官方实现与发布产物，本仓库不改客户端/加载器代码
+- **Forge 26.x**：`mc-<ver>/forge` 独立模块（`forge` 分支），ForgeGradle 7 + Gradle 9.7.1 构建；已在 Forge 26.1 / 26.2 / 26.3 服务端实测加载
 - **Paper**：本仓库新增的服务端实现（`mc-<ver>/paper`），1.20.1 → 26.3 共 6 个版本（1.20.1 使用独立的 paperweight 构建链）
 - **Folia**：独立目录 `mc-<ver>/folia`（`PlatformScheduler` + `ServerThreads` + `folia-supported`），与 Paper 分开维护；1.20.1 / 1.21.11 / 26.1.2 / 26.2 / 26.3 共 5 个版本
 - Folia 官方未发布 1.21.1，故标 —
@@ -66,6 +67,7 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 |---|---|---|
 | Paper | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.21.1 / 1.20.1 | 加载、生成缓存、自检 |
 | Folia | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.20.1 | 加载、生成缓存（1.20.1 已实测；客户端同步待实测） |
+| Forge | 26.3 / 26.2 / 26.1 | 加载、生成缓存（26.3 / 26.2）；26.1 仅验证加载 |
 
 
 ## 功能 × 版本矩阵
@@ -108,6 +110,10 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 # Paper / Folia（二选一，代码相同）
 cp scripts/fastbuild/settings-paper.gradle settings.gradle
 gradle :mc-26.3:paper:build
+
+# Forge 26.x（forge 分支，需 Gradle 9.7.1 + JDK 25）
+cp scripts/fastbuild/settings-forge.gradle settings.gradle
+gradle :mc-26.3:forge:build
 
 # 1.20.1 Paper / Folia（paperweight 构建链，单独 settings；按所在分支选模块）
 cp scripts/fastbuild/settings-1201.gradle settings.gradle
