@@ -59,4 +59,12 @@ ForgeGradle 7 的补丁工具需要 JDK 8；本机已把 Temurin 8 放到
 
 ## 发布
 
-Forge 包尚未发布 Release；需要时按 `paper-latest` / `folia-latest` 的方式建 `forge-latest` 预发布。
+`forge-latest`（Pre-release）包含 Forge 26.1 / 26.2 / 26.3 三个包：
+
+```
+mapsyncer-1.0.4Beta2-0001-forge-26.1.jar
+mapsyncer-1.0.4Beta2-0001-forge-26.2.jar
+mapsyncer-1.0.4Beta2-0001-forge-26.3.jar
+```
+
+Pre-release 命名带测试号（0001 本轮，后续递增）；正式版使用官方命名、不带测试号。
