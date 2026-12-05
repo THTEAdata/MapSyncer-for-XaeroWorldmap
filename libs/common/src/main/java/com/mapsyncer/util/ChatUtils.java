@@ -11,6 +11,27 @@ import net.minecraft.network.chat.MutableComponent;
  */
 public final class ChatUtils {
 
+    /** 英文兜底文本（服务端控制台没有客户端语言文件时使用） */
+    private static final java.util.Map<String, String> FALLBACKS = loadFallbacks();
+
+    private static java.util.Map<String, String> loadFallbacks() {
+        java.util.Map<String, String> map = new java.util.HashMap<>();
+        try (java.io.InputStream in = ChatUtils.class.getResourceAsStream("/assets/mapsyncer/lang/en_us.json")) {
+            if (in != null) {
+                com.google.gson.JsonObject obj = com.google.gson.JsonParser.parseReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                obj.entrySet().forEach(e -> map.put(e.getKey(), e.getValue().getAsString()));
+            }
+        } catch (Throwable ignored) {
+            // 兜底失败时退回 key
+        }
+        return map;
+    }
+
+    private static String fallback(String key) {
+        return FALLBACKS.getOrDefault(key, key);
+    }
+
     /** 模组前缀颜色（金色） */
     public static final int PREFIX_COLOR = 0xFFE55E;
 
@@ -42,7 +63,7 @@ public final class ChatUtils {
      * @return 金色前缀组件 "MapSyncer"
      */
     public static MutableComponent prefix() {
-        return Component.translatable("mapsyncer.prefix").withStyle(style -> style.withColor(PREFIX_COLOR));
+        return Component.translatableWithFallback("mapsyncer.prefix", fallback("mapsyncer.prefix")).withStyle(style -> style.withColor(PREFIX_COLOR));
     }
 
     /**
@@ -52,7 +73,7 @@ public final class ChatUtils {
      * @return 前缀 + 成功消息组件
      */
     public static MutableComponent success(String key) {
-        return prefix().append(Component.translatable(key).withStyle(style -> style.withColor(SUCCESS_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key)).withStyle(style -> style.withColor(SUCCESS_COLOR)));
     }
 
     /**
@@ -63,7 +84,7 @@ public final class ChatUtils {
      * @return 前缀 + 成功消息组件
      */
     public static MutableComponent success(String key, Object... args) {
-        return prefix().append(Component.translatable(key, args).withStyle(style -> style.withColor(SUCCESS_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key), args).withStyle(style -> style.withColor(SUCCESS_COLOR)));
     }
 
     /**
@@ -73,7 +94,7 @@ public final class ChatUtils {
      * @return 前缀 + 错误消息组件
      */
     public static MutableComponent error(String key) {
-        return prefix().append(Component.translatable(key).withStyle(style -> style.withColor(ERROR_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key)).withStyle(style -> style.withColor(ERROR_COLOR)));
     }
 
     /**
@@ -84,7 +105,7 @@ public final class ChatUtils {
      * @return 前缀 + 错误消息组件
      */
     public static MutableComponent error(String key, Object... args) {
-        return prefix().append(Component.translatable(key, args).withStyle(style -> style.withColor(ERROR_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key), args).withStyle(style -> style.withColor(ERROR_COLOR)));
     }
 
     /**
@@ -94,7 +115,7 @@ public final class ChatUtils {
      * @return 前缀 + 消息组件
      */
     public static MutableComponent message(String key) {
-        return prefix().append(Component.translatable(key).withStyle(style -> style.withColor(NORMAL_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key)).withStyle(style -> style.withColor(NORMAL_COLOR)));
     }
 
     /**
@@ -105,7 +126,7 @@ public final class ChatUtils {
      * @return 前缀 + 消息组件
      */
     public static MutableComponent message(String key, Object... args) {
-        return prefix().append(Component.translatable(key, args).withStyle(style -> style.withColor(NORMAL_COLOR)));
+        return prefix().append(Component.translatableWithFallback(key, fallback(key), args).withStyle(style -> style.withColor(NORMAL_COLOR)));
     }
 
     /**
@@ -115,7 +136,7 @@ public final class ChatUtils {
      * @return 灰色文本组件
      */
     public static MutableComponent desc(String key) {
-        return Component.translatable(key).withStyle(style -> style.withColor(DESC_COLOR));
+        return Component.translatableWithFallback(key, fallback(key)).withStyle(style -> style.withColor(DESC_COLOR));
     }
 
     /**
@@ -126,7 +147,7 @@ public final class ChatUtils {
      * @return 灰色文本组件
      */
     public static MutableComponent desc(String key, Object... args) {
-        return Component.translatable(key, args).withStyle(style -> style.withColor(DESC_COLOR));
+        return Component.translatableWithFallback(key, fallback(key), args).withStyle(style -> style.withColor(DESC_COLOR));
     }
 
     /**
@@ -136,6 +157,6 @@ public final class ChatUtils {
      * @return 黄色标题组件
      */
     public static MutableComponent header(String key) {
-        return Component.translatable(key).withStyle(style -> style.withColor(HEADER_COLOR));
+        return Component.translatableWithFallback(key, fallback(key)).withStyle(style -> style.withColor(HEADER_COLOR));
     }
 }

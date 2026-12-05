@@ -45,6 +45,8 @@ public class CacheGenerateCommand {
                 .executes(ctx -> showHelp(ctx, prefix))
                 .then(Commands.literal("generate")
                         .executes(CacheGenerateCommand::generateAll)
+                        .then(Commands.literal("all")
+                                .executes(CacheGenerateCommand::generateAll))
                         .then(Commands.argument("dimension", DimensionArgument.dimension())
                                 .executes(CacheGenerateCommand::generateDimension)
                                 .then(Commands.literal("--force")
@@ -74,8 +76,45 @@ public class CacheGenerateCommand {
                                                 .executes(CacheGenerateCommand::setScheduledTime)))))
                 .then(Commands.literal("reloadconfig")
                         .executes(CacheGenerateCommand::reloadConfig))
+                .then(Commands.literal("selftest")
+                        .executes(CacheGenerateCommand::runSelfTest))
                 .then(Commands.literal("help")
                         .executes(ctx -> showHelp(ctx, prefix))));
+    }
+
+
+    /** 路径/缓存自检（与 Paper 插件的 selftest 对齐） */
+    private static int runSelfTest(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        try {
+            java.nio.file.Path root = com.mapsyncer.server.ServerMapCache.snapshot().root()
+                    .toAbsolutePath().normalize();
+            lines.add("cache root = " + root);
+            long zips = 0;
+            if (java.nio.file.Files.isDirectory(root)) {
+                try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(root)) {
+                    zips = walk.filter(p -> p.getFileName().toString().endsWith(".zip")).count();
+                }
+            }
+            lines.add("zip count = " + zips);
+            lines.add("platform = " + com.mapsyncer.platform.PlatformManager.getPlatform().getPlatformName());
+            lines.add("dimensions = " + com.mapsyncer.util.DimensionPathMapping.getInstance()
+                    .getDetectedMappingsForConfig().keySet());
+            // relativize 自检：绝对/相对混用会抛异常，这里确认缓存路径可相对化
+            try {
+                java.nio.file.Path rel = java.nio.file.Paths.get(".").toAbsolutePath().normalize().relativize(root);
+                lines.add("relativize ok = " + rel);
+            } catch (Throwable t) {
+                lines.add("relativize FAILED = " + t);
+            }
+        } catch (Throwable t) {
+            lines.add("selftest error: " + t);
+        }
+        for (String line : lines) {
+            source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(line), false);
+        }
+        return 1;
     }
 
     private static int showRadius(CommandContext<CommandSourceStack> ctx) {
