@@ -42,7 +42,7 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 
 | MC 版本 | Forge | NeoForge | Fabric | Paper | Folia |
 |---------|:-----:|:--------:|:------:|:-----:|:-----:|
-| 1.20.1 | ✅ | — | ✅ | ⛔ | ⛔ |
+| 1.20.1 | ✅ | — | ✅ | ✅ | ⛔ |
 | 1.21.1 | ✅ | ✅ | ✅ | ✅ | — |
 | 1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 26.1 | — | ✅ | ✅ | ✅ | ✅ |
@@ -52,17 +52,19 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 说明：
 
 - **Forge / NeoForge / Fabric**：沿用上游官方实现与发布产物，本仓库不改客户端/加载器代码
-- **Paper**：本仓库新增的服务端实现（`mc-<ver>/paper`），1.21.1 → 26.3 共 5 个版本
+- **Paper**：本仓库新增的服务端实现（`mc-<ver>/paper`），1.20.1 → 26.3 共 6 个版本（1.20.1 使用独立的 paperweight 构建链）
 - **Folia**：与 Paper 共用同一 jar（调度适配层 + `folia-supported`），26.1.2 / 26.2 / 26.3 / 1.21.11 可用
-- Folia 官方未发布 1.21.1 与 1.20.1，故标 —
-- **1.20.1 的 Paper / Folia 暂不适配**：1.20.5 之前 Paper 运行时使用 Spigot 映射（`FluidTypes`），
-  且 CraftBukkit 包名带版本（`v1_20_R1`），需要单独的 remap/paperweight 构建链，暂不纳入
+- Folia 官方未发布 1.21.1，故标 —
+- **1.20.1 Paper 的构建方式**：1.20.5 之前 Paper 运行时是 Spigot 映射（`FluidTypes` 等），CraftBukkit 包名带版本（`v1_20_R1`）。
+  该版本单独使用 paperweight `1.7.7` + dev-bundle `1.20.1` 编译，再由 `reobfJar` 产出 Spigot 映射插件；
+  模块在 `mc-1.20.1/paper`，构建用 `settings-1201.gradle`，不影响其他版本
+- **1.20.1 Folia 仍不适配**：Folia 官方没有发布 1.20.1 服务端
 
 各平台实测细节：
 
 | 平台 | 版本 | 实测内容 |
 |---|---|---|
-| Paper | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.21.1 | 加载、生成缓存、自检 |
+| Paper | 26.3 / 26.2 / 26.1.2 / 1.21.11 / 1.21.1 / 1.20.1 | 加载、生成缓存、自检 |
 | Folia | 26.3 / 26.2 / 26.1.2 / 1.21.11 | 加载、生成缓存（客户端同步待实测） |
 
 
@@ -70,6 +72,7 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 
 | 平台-版本 | 生成缓存 | 强制生成 | 单区域 | 半径 | 增量 | 状态 | 重载配置 | 自检 | 通知同步 | 客户端同步 | 实机测试 |
 |-----------|:------:|:------:|:-----:|:---:|:---:|:---:|:------:|:---:|:------:|:--------:|:------:|
+| paper-1.20.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅（生成/自检） |
 | paper-1.21.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
 | paper-1.21.11 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
 | paper-26.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ |
@@ -82,7 +85,7 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 
 图例：
 
-- ⛔ 暂不适配（1.20.5 前的 Paper 使用 Spigot 映射，需要单独构建链）
+- ⛔ 该平台无可用构建（Folia 未发布 1.20.1）
 
 - ✅ 已实现并可用
 - ⚠️ 已实现、该版本尚未单独验证（代码与其他版本同构）
@@ -104,9 +107,15 @@ MapSyncer 是一个把服务端已探索区域同步到客户端 Xaero 世界地
 # Paper / Folia（二选一，代码相同）
 cp scripts/fastbuild/settings-paper.gradle settings.gradle
 gradle :mc-26.3:paper:build
+
+# 1.20.1 Paper（paperweight 构建链，单独 settings）
+cp scripts/fastbuild/settings-1201.gradle settings.gradle
+gradle :mc-1.20.1:paper:build
 ```
 
 要求 JDK 25；1.21.1 / 1.21.11 构建时会自动用 tiny-remapper reobf 成 Spigot 映射。
+1.20.1 需要 Gradle 8.14 + paperweight 1.7.7（JDK 21 编译、`--release 17`），`reobfJar` 输出 Spigot 映射的
+`mapsyncer-<版本>-paper-1.20.1.jar`。
 
 ## 分支说明
 
