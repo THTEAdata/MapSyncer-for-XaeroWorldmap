@@ -6,6 +6,7 @@
 
 | 模块 | Paper 服务端 | 状态 |
 |---|---|---|
+| `mc-1.20.1/paper` | 1.20.1（paperweight 构建） | ✅ 加载/生成验证 |
 | `mc-1.21.1/paper` | 1.21.1（build 133） | ✅ 实机验证 |
 | `mc-1.21.11/paper` | 1.21.11（build 132） | ✅ 实机验证 |
 | `mc-26.1/paper` | 26.1.2（build 74） | ✅ 实机验证 |
@@ -36,9 +37,23 @@ gradle :mc-26.3:paper:build      # 或 :mc-1.21.1:paper / :mc-1.21.11:paper ...
 
 缓存输出在服务器根目录 `server_map_cache/`。
 
+## OP 管理通道（26.3）
+
+26.3 插件额外支持 Fabric 客户端的 OP 管理页：
+
+- 通道：`mapsyncer:admin_action` / `mapsyncer:admin_result`
+- 权限：OP 或 `mapsyncer.admin`
+- 动作：生成全部维度、强制重生成当前维度、重载配置、自检、取消生成、查看状态、缓存统计、设置半径
+- 执行结果同时写入聊天（`[MapSyncer] ...`），避免回执包丢失时无反馈
+- 取消生成在下一个区域/维度边界停止
+- 1.20.1 ~ 26.2 目前只有命令，不含管理通道
+
 ## 发布
 
-Paper 包发布在 [`v1.0.4beta2`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/releases/tag/v1.0.4beta2)（只含 Paper 附件）。
+- `paper-latest`（Pre-release）：1.20.1 ~ 26.3 共 6 个包，命名带测试号
+  `mapsyncer-1.0.4Beta2-0001-paper-<MC>.jar`
+- `v1.0.4beta2`（正式）：官方命名 `mapsyncer-1.0.4beta2-paper-<MC>.jar`（不含测试号）
+- 26.3 的 `paper-latest` 包带 OP 管理通道；其余版本仅命令
 
 ## 分支规则
 
@@ -48,5 +63,8 @@ Paper 包发布在 [`v1.0.4beta2`](https://github.com/THTEAdata/MapSyncer-for-Xa
 
 ## 相关分支
 
-- [`main`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/main)：稳定线
-- [`neoforge`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/neoforge)：NeoForge 支持与 CI
+- [`main`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/main)：上游代码
+- [`develop`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/develop)：集成/文档
+- [`fabric`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/fabric)：Fabric UI
+- [`forge`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/forge)：Forge 26.x
+- [`folia`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/folia)：Folia
