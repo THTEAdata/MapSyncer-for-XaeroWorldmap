@@ -31,9 +31,20 @@ gradle :mc-26.3:paper:build
 
 ## 实测
 
-- 构建：5 个模块全部通过
-- Folia **26.3-30**：插件加载成功（`folia-supported` 生效），`/mapsyncerpaper generate all` 完成 16 个 region 的转换，无调度器异常
-- Paper 26.3：同一 jar 正常运行
+| Folia 版本 | 结果 |
+|---|---|
+| 26.3-30 | ✅ 插件加载，`generate all` 转换 16 个 region |
+| 26.2-7 | ✅ 转换 16 个 region |
+| 26.1.2-8 | ✅ 转换 16 个 region |
+| 1.21.11-14 | ✅ 修复控制台命令后通过（见下） |
+
+Paper 26.3：同一 jar 正常运行。
+
+### 1.21.11 的 Folia 兼容问题
+
+Folia 1.21.11 对 `plugin.yml` 旧式命令支持有缺陷，控制台执行会报
+`CommandSourceStack.getLevel() is null`。已把 1.21.11 模块改为 **Brigadier 注册**
+（`LifecycleEvents.COMMANDS`），并从 `plugin.yml` 移除 `commands` 段。
 
 ## 未验证
 

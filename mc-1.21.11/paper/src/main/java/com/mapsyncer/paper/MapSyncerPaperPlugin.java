@@ -94,6 +94,8 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             }
         }, 100L, 100L);
 
+        registerBrigadierCommand();
+
         getLogger().info("MapSyncer Paper enabled, cache dir = " + ServerMapCache.snapshot().root());
     }
 
@@ -199,16 +201,21 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        return dispatch(sender, args);
+    }
+
+    /** 命令入口：既供 plugin.yml 旧式命令使用，也供 Brigadier 注册调用 */
+    public boolean dispatch(CommandSender sender, String[] args) {
         if (!sender.isOp() && !sender.hasPermission("mapsyncer.admin")) {
             sender.sendMessage("§c需要 OP 或 mapsyncer.admin 权限。");
             return true;
         }
         if (args.length == 0) {
-            sendHelp(sender, label);
+            sendHelp(sender, "mapsyncerpaper");
             return true;
         }
         switch (args[0].toLowerCase()) {
-            case "help": sendHelp(sender, label); return true;
+            case "help": sendHelp(sender, "mapsyncerpaper"); return true;
             case "status": showStatus(sender); return true;
             case "selftest": runSelfTest(sender); return true;
             case "syncnow":
@@ -226,7 +233,7 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             case "generate": return handleGenerate(sender, args);
             default:
                 sender.sendMessage("§c未知子命令: " + args[0]);
-                sendHelp(sender, label);
+                sendHelp(sender, "mapsyncerpaper");
                 return true;
         }
     }
@@ -495,6 +502,36 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
                     + " players (lastGen=" + lastGen + ", interval=" + interval + "min)");
         } catch (Throwable t) {
             getLogger().log(java.util.logging.Level.WARNING, "notifyOnlinePlayers failed", t);
+        }
+    }
+
+
+    /** Folia 1.21.11 对 plugin.yml 旧式命令支持有缺陷（控制台 source.getLevel() 为 null），改用 Brigadier 注册 */
+    private void registerBrigadierCommand() {
+        try {
+            getLifecycleManager().registerEventHandler(
+                io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS,
+                event -> event.registrar().register(
+                    io.papermc.paper.command.brigadier.Commands.literal("mapsyncerpaper")
+                        .requires(src -> {
+                            org.bukkit.command.CommandSender s = src.getSender();
+                            return s.isOp() || s.hasPermission("mapsyncer.admin");
+                        })
+                        .executes(ctx -> {
+                            dispatch(ctx.getSource().getSender(), new String[0]);
+                            return 1;
+                        })
+                        .then(io.papermc.paper.command.brigadier.Commands.argument(
+                                        "args", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String raw = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "args");
+                                    dispatch(ctx.getSource().getSender(), raw.trim().split("\\s+"));
+                                    return 1;
+                                }))
+                        .build())
+                );
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.WARNING, "brigadier command registration failed", t);
         }
     }
 
