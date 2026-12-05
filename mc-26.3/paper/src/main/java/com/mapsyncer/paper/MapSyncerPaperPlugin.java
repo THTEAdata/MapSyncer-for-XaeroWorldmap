@@ -683,6 +683,8 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
     }
 
     private void replyAdmin(Player player, String action, boolean ok, String message) {
+        // 聊天兜底：回执包收不到时玩家也能看到结果
+        player.sendMessage("§7[MapSyncer] " + message);
         try {
             io.netty.buffer.ByteBuf out = io.netty.buffer.Unpooled.buffer();
             net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(out);
@@ -704,7 +706,11 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
                     zips = walk.filter(p -> p.getFileName().toString().endsWith(".zip")).count();
                 }
             }
-            return "缓存目录: " + root + "，zip: " + zips;
+            int radius = 8;
+            try {
+                radius = ModConfig.SERVER().getSyncRadiusRegions();
+            } catch (Throwable ignored) {}
+            return "缓存目录: " + root + "，zip: " + zips + "，半径=" + radius;
         } catch (Throwable t) {
             return "状态读取失败: " + t;
         }
