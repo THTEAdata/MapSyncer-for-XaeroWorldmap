@@ -79,14 +79,14 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
 
         // 每 tick 驱动增量更新（与上游 ServerTickEvents.END_SERVER_TICK 对齐）；
         // 玩家残留清理按 100 tick 一次。
-        Bukkit.getScheduler().runTaskTimer(this, () -> {
+        PlatformScheduler.runTimer(this, () -> {
             try {
                 com.mapsyncer.server.IncrementalUpdateHandlerLogic.getInstance().onServerTick();
             } catch (Throwable t) {
                 getLogger().log(java.util.logging.Level.FINE, "incremental tick failed", t);
             }
         }, 1L, 1L);
-        Bukkit.getScheduler().runTaskTimer(this, () -> {
+        PlatformScheduler.runTimer(this, () -> {
             try {
                 PlayerJoinHandlerLogic.onServerTick(mcServer);
             } catch (Throwable t) {
@@ -366,7 +366,7 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
         sender.sendMessage("§a开始生成" + (doAll ? "（全部维度）" : "：" + target)
                 + (doForce ? "（强制）" : "") + (fx != null ? "（region " + fx + "," + fz + "）" : "") + " …");
 
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+        PlatformScheduler.runAsync(this, () -> {
             boolean ok;
             String err = null;
             try {
@@ -388,7 +388,7 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             }
             final boolean fok = ok;
             final String ferr = err;
-            Bukkit.getScheduler().runTask(this, () -> {
+            PlatformScheduler.runGlobal(this, () -> {
                 notifyOnlinePlayers();
                 sender.sendMessage("§a生成结束 ok=" + fok
                         + " processed=" + ConversionOrchestrator.getProcessedCount()
@@ -516,7 +516,7 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
      * 专门用来验证 sync 阶段的路径处理（relativize 混用绝对/相对会抛异常）。
      */
     private void runSelfTest(CommandSender sender) {
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+        PlatformScheduler.runAsync(this, () -> {
             StringBuilder sb = new StringBuilder();
             try {
                 java.nio.file.Path root = ServerMapCache.snapshot().root().toAbsolutePath().normalize();
@@ -559,7 +559,7 @@ public final class MapSyncerPaperPlugin extends JavaPlugin implements Listener, 
             }
             String out = sb.toString();
             getLogger().info("selftest:\n" + out);
-            Bukkit.getScheduler().runTask(this, () -> {
+            PlatformScheduler.runGlobal(this, () -> {
                 for (String line : out.split("\n")) sender.sendMessage("\u00a77" + line);
             });
         });

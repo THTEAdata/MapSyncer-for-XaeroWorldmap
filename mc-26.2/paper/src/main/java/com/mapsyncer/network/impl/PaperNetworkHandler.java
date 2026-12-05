@@ -111,15 +111,12 @@ public class PaperNetworkHandler implements NetworkHandler<ServerPlayer, Object>
         }
         // Bukkit 的插件消息不是线程安全的：同步线程直接发可能丢包/延迟，
         // 客户端等不到完整数据就"取消同步"，退出重进重新请求时又恰好赶上主线程空闲。
-        if (!org.bukkit.Bukkit.isPrimaryThread()) {
-            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                if (bukkit.isOnline()) {
-                    bukkit.sendPluginMessage(plugin, channel, bytes);
-                }
-            });
-        } else {
-            bukkit.sendPluginMessage(plugin, channel, bytes);
-        }
+        // Paper：回主线程；Folia：回到该玩家所属区域线程
+        com.mapsyncer.paper.PlatformScheduler.runForPlayer(plugin, bukkit, () -> {
+            if (bukkit.isOnline()) {
+                bukkit.sendPluginMessage(plugin, channel, bytes);
+            }
+        });
     }
 
     /** 插件消息入口：解码 sync_request 并转交业务逻辑 */
@@ -143,7 +140,7 @@ public class PaperNetworkHandler implements NetworkHandler<ServerPlayer, Object>
 
     @Override
     public void enqueueWork(PayloadContext context, Runnable work) {
-        Bukkit.getScheduler().runTask(plugin, work);
+        com.mapsyncer.paper.PlatformScheduler.runGlobal(plugin, work);
     }
 
     @Override

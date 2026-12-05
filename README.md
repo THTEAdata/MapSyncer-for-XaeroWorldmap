@@ -1,52 +1,51 @@
-# MapSyncer · `paper` 分支
+# MapSyncer · `folia` 分支
 
-本分支维护 **Paper 服务端插件**。玩家客户端继续使用上游官方 Fabric 模组，无需改动。
+本分支在 Paper 实现的基础上增加 **Folia（多线程分区域服务端）** 兼容。同一个 jar 同时支持 Paper 与 Folia。
 
-## 平台与模块
+## 改动内容
 
-| 模块 | Paper 服务端 | 状态 |
-|---|---|---|
-| `mc-1.21.1/paper` | 1.21.1（build 133） | ✅ 实机验证 |
-| `mc-1.21.11/paper` | 1.21.11（build 132） | ✅ 实机验证 |
-| `mc-26.1/paper` | 26.1.2（build 74） | ✅ 实机验证 |
-| `mc-26.2/paper` | 26.2（build 135） | ✅ 实机验证 |
-| `mc-26.3/paper` | 26.3（build 273） | ✅ 实机验证 |
+| 项 | 说明 |
+|---|---|
+| `PlatformScheduler` | 调度适配层：Paper 走 Bukkit 调度器；Folia 通过反射调用 `GlobalRegionScheduler` / `AsyncScheduler` / `EntityScheduler` |
+| 玩家发包 | 从“回主线程”改为“回到该玩家所属 region 线程” |
+| `plugin.yml` | 增加 `folia-supported: true`，否则 Folia 拒绝加载 |
+
+反射实现，不依赖 `dev.folia:folia-api`，因此 Paper 与 Folia 共用同一个 jar。
+
+## 模块
+
+| 模块 | Paper/Folia 版本 |
+|---|---|
+| `mc-1.21.1/paper` | 1.21.1 |
+| `mc-1.21.11/paper` | 1.21.11 |
+| `mc-26.1/paper` | 26.1.2 |
+| `mc-26.2/paper` | 26.2 |
+| `mc-26.3/paper` | 26.3 |
 
 ## 构建
 
 ```bash
 cp scripts/fastbuild/settings-paper.gradle settings.gradle
-gradle :mc-26.3:paper:build      # 或 :mc-1.21.1:paper / :mc-1.21.11:paper ...
+gradle :mc-26.3:paper:build
 ```
 
-- `fetchPaperServer` 自动下载并解包对应版本 Paper 服务端 jar（`paperclip.patchonly`）
-- 1.21.1 / 1.21.11 额外经过 tiny-remapper reobf（Paper 加载时会转回运行时映射）
+## 实测
 
-## 服务端命令
+- 构建：5 个模块全部通过
+- Folia **26.3-30**：插件加载成功（`folia-supported` 生效），`/mapsyncerpaper generate all` 完成 16 个 region 的转换，无调度器异常
+- Paper 26.3：同一 jar 正常运行
 
-```
-/mapsyncerpaper generate all | <维度> [--force] | <维度> <x> <z>
-/mapsyncerpaper radius [区域数]
-/mapsyncerpaper incremental off|tick [间隔]|scheduled [时 [分]]
-/mapsyncerpaper status
-/mapsyncerpaper reloadconfig
-/mapsyncerpaper selftest
-/mapsyncerpaper syncnow
-```
+## 未验证
 
-缓存输出在服务器根目录 `server_map_cache/`。
-
-## 发布
-
-Paper 包发布在 [`v1.0.4beta2`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/releases/tag/v1.0.4beta2)（只含 Paper 附件）。
+- Folia 26.1 / 26.2 / 1.21.x 运行时（代码同构，理论可用）
+- 多玩家并发同步下的 region 线程行为
 
 ## 分支规则
 
-1. 改动先提交本分支并推送，编译/实机验证
-2. 验证通过后再并入 `main`
-3. 提 PR 需单独指令，不自动开/更新
+改动先提交本分支验证 → 通过后并入 `main` → 最后推送；PR 需单独指令。
 
 ## 相关分支
 
-- [`main`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/main)：稳定线
-- [`neoforge`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/neoforge)：NeoForge 支持与 CI
+- [`main`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/main)
+- [`paper`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/paper)
+- [`neoforge`](https://github.com/THTEAdata/MapSyncer-for-XaeroWorldmap/tree/neoforge)

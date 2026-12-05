@@ -2,6 +2,7 @@ name: MapSyncerPaper
 version: '${version}'
 main: com.mapsyncer.paper.MapSyncerPaperPlugin
 api-version: '1.21'
+folia-supported: true
 description: MapSyncer server bridge for Paper 26.2 (generates Xaero cache + syncs to clients)
 author: xiaofan
 commands:
