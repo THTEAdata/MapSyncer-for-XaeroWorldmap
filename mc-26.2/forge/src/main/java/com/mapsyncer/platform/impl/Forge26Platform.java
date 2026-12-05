@@ -28,7 +28,7 @@ import java.util.Set;
 import java.util.HashSet;
 
 /**
- * Forge 26.3 平台实现
+ * Forge 26.2 平台实现
  *
  * 支持 Minecraft 26.3（协议 777）。
  */
@@ -51,7 +51,7 @@ public class Forge26Platform implements Platform {
 
     @Override
     public String getMinecraftVersion() {
-        return "26.3";
+        return "26.2";
     }
 
     @Override
@@ -61,7 +61,7 @@ public class Forge26Platform implements Platform {
 
     @Override
     public String getPlatformName() {
-        return "Forge 26.3";
+        return "Forge 26.2";
     }
 
     @Override

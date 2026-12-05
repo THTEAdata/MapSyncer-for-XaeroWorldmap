@@ -64,7 +64,7 @@ public class MapSyncer {
 
         PlayerJoinHandler.register();
         IncrementalUpdateHandler.register();
-        LOGGER.info("MapSyncer initialized (Forge 26.3, server side)");
+        LOGGER.info("MapSyncer initialized (Forge 26.1, server side)");
     }
 
     public static ForgeNetworkHandler getNetworkHandler() {
