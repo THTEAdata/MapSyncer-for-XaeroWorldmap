@@ -183,6 +183,18 @@ public class SyncProgressTracker {
         }
     }
 
+    public static int getProcessed() {
+        return processed;
+    }
+
+    public static int getTotal() {
+        return total;
+    }
+
+    public static String getStatus() {
+        return status;
+    }
+
     public static boolean isTracking() {
         return tracking;
     }
