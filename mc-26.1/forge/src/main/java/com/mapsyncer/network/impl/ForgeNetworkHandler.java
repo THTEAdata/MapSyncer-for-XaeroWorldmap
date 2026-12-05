@@ -106,8 +106,15 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
     }
 
     @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public void sendToServer(SyncRequestPayload payload) {
-        // Forge 模块只做服务端；客户端请使用 Fabric/NeoForge 版本或官方客户端
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft.getConnection() == null) return;
+        var connection = minecraft.getConnection().getConnection();
+        Channel<CustomPacketPayload> channel = channels.get(ForgePayloadAdapters.ForgeSyncRequestPayload.TYPE);
+        if (channel != null && channel.isRemotePresent(connection)) {
+            channel.send(new ForgePayloadAdapters.ForgeSyncRequestPayload(payload), connection);
+        }
     }
 
     @Override

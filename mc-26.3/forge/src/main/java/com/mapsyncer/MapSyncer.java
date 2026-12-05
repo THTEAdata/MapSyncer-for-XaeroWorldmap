@@ -1,5 +1,9 @@
 package com.mapsyncer;
 
+import com.mapsyncer.client.ClientJoinHandler;
+import com.mapsyncer.client.MapPacketHandler;
+import com.mapsyncer.client.MapPacketReceiver;
+import com.mapsyncer.client.MapSyncerCommand;
 import com.mapsyncer.config.ModConfig;
 import com.mapsyncer.network.NetworkManager;
 import com.mapsyncer.network.impl.ForgeNetworkHandler;
@@ -15,14 +19,17 @@ import com.mapsyncer.server.IncrementalUpdateHandlerLogic;
 import com.mapsyncer.server.PlayerJoinHandler;
 import com.mapsyncer.server.ServerSyncHandler;
 import com.mapsyncer.util.DimensionPathMapping;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig.Type;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +62,16 @@ public class MapSyncer {
         LOGGER.info("NetworkManager initialized");
 
         context.registerConfig(Type.SERVER, ModConfig.SERVER_SPEC);
+        context.registerConfig(Type.CLIENT, ModConfig.CLIENT_SPEC);
+
+        if (FMLLoader.getDist().isClient()) {
+            MapPacketReceiver.register();
+            ClientJoinHandler.register();
+            RegisterClientCommandsEvent.BUS.addListener(MapSyncerCommand::registerClientCommands);
+            TickEvent.ClientTickEvent.Post.BUS.addListener(
+                    event -> MapPacketHandler.drainPendingLoadQueue());
+            LOGGER.info("MapSyncer client handlers registered");
+        }
         ModConfigEvent.Loading.getBus(context.getModBusGroup())
                 .addListener(event -> ModConfig.bindServerConfig(event.getConfig()));
 
