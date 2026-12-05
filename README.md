@@ -49,8 +49,7 @@ ForgeGradle 7 的补丁工具需要 JDK 8；本机已把 Temurin 8 放到
 - `/mapsyncer status`、`/mapsyncer radius <区域数>`、`/mapsyncer incremental ...`、`/mapsyncer reloadconfig`
 - 客户端（单人/LAN 主机）：`/mapsyncer sync ...`
 
-共享命令暂无 Paper 版的 `generate all` 与 `selftest`；聊天提示仍是未翻译的 key
-（Forge 侧语言文件待补）。
+共享命令已补齐 `generate all` 与 `selftest`；聊天提示使用英文兜底文本（客户端有语言文件时仍按本地语言显示）。
 
 ## 分支规则
 
