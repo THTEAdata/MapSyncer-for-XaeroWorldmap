@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import com.mapsyncer.config.ModConfig;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -90,7 +91,11 @@ public final class AdminServerHandler {
                     zips = walk.filter(p -> p.getFileName().toString().endsWith(".zip")).count();
                 }
             }
-            return "缓存目录: " + root + "，zip: " + zips;
+            int radius = 8;
+            try {
+                radius = ModConfig.SERVER().getSyncRadiusRegions();
+            } catch (Throwable ignored) {}
+            return "缓存目录: " + root + "，zip: " + zips + "，半径=" + radius;
         } catch (Throwable t) {
             return "状态读取失败: " + t;
         }
@@ -110,14 +115,20 @@ public final class AdminServerHandler {
                     }
                 }
             }
-            return "缓存统计: " + files + " 个文件，" + (bytes / 1024) + " KB，目录 " + root;
+            return "缓存统计: " + files + " 个文件，" + (bytes / 1024) + " KB";
         } catch (Throwable t) {
             return "统计失败: " + t;
         }
     }
 
     private static void send(ServerPlayer player, String action, boolean ok, String message) {
-        ServerPlayNetworking.send(player,
-                new FabricPayloadAdapters.AdminResultWrapper(new AdminResultPayload(action, ok, message)));
+        // 聊天兜底：即使客户端回执包因版本/通道问题收不到，玩家也能看到结果
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("[MapSyncer] " + message));
+        try {
+            ServerPlayNetworking.send(player,
+                    new FabricPayloadAdapters.AdminResultWrapper(new AdminResultPayload(action, ok, message)));
+        } catch (Throwable t) {
+            // 通道未注册/客户端版本旧时忽略，聊天已给出结果
+        }
     }
 }
