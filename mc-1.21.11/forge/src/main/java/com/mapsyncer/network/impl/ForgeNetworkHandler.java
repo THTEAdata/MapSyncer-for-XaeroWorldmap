@@ -8,11 +8,15 @@ import com.mapsyncer.network.ForgePayloadAdapters.ForgeSyncProgressMessage;
 import com.mapsyncer.network.ForgePayloadAdapters.ForgeServerInstalledMessage;
 import com.mapsyncer.network.NetworkHandler;
 import com.mapsyncer.network.PayloadContext;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
+import com.mapsyncer.server.AdminServerHandler;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.SyncProgressPayload;
 import com.mapsyncer.network.payload.SyncRequestPayload;
 import com.mapsyncer.network.payload.SyncResponsePayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.NetworkDirection;
@@ -45,6 +49,7 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
     private BiConsumer<SyncProgressPayload, PayloadContext> syncProgressHandler;
     private BiConsumer<ServerInstalledPayload, PayloadContext> serverInstalledHandler;
     private BiConsumer<SyncRequestPayload, PayloadContext> syncRequestHandler;
+    private BiConsumer<AdminResultPayload, PayloadContext> adminResultHandler;
 
     public void init() {
         // 同步请求（客户端 -> 服务端）：收到即确认该客户端安装了 MapSyncer
@@ -93,6 +98,30 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
                 }
             })
             .add();
+
+        CHANNEL.messageBuilder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminActionMessage.class, 4, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminActionMessage::encode)
+            .decoder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminActionMessage::decode)
+            .consumerMainThread((msg, ctx) -> {
+                ServerPlayer player = ctx.getSender();
+                if (player == null) return;
+                var result = AdminServerHandler.handle(player, msg.getData().action(), msg.getData().arg());
+                player.sendSystemMessage(Component.literal("[MapSyncer] " + result.message()));
+                CHANNEL.send(new com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminResultMessage(
+                        new AdminResultPayload(result.action(), result.ok(), result.message())),
+                        PacketDistributor.PLAYER.with(player));
+            })
+            .add();
+
+        CHANNEL.messageBuilder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminResultMessage.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminResultMessage::encode)
+            .decoder(com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminResultMessage::decode)
+            .consumerMainThread((msg, ctx) -> {
+                if (adminResultHandler != null) {
+                    adminResultHandler.accept(msg.getData(), new PayloadContext(ctx));
+                }
+            })
+            .add();
     }
 
     @Override
@@ -101,6 +130,17 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
         initialized = true;
         init();
     }
+
+    public void sendAdminAction(AdminActionPayload payload) {
+        CHANNEL.send(new com.mapsyncer.network.ForgePayloadAdapters.ForgeAdminActionMessage(payload),
+                PacketDistributor.SERVER.noArg());
+    }
+
+    public void setAdminResultHandler(BiConsumer<AdminResultPayload, PayloadContext> handler) {
+        this.adminResultHandler = handler;
+    }
+
+    public BiConsumer<AdminResultPayload, PayloadContext> getAdminResultHandler() { return adminResultHandler; }
 
     @Override
     public void sendToServer(SyncRequestPayload payload) {

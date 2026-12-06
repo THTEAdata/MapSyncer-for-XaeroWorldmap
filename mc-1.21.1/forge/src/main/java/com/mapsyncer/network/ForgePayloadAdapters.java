@@ -4,6 +4,8 @@ import com.mapsyncer.MapSyncer;
 import com.mapsyncer.network.payload.ChunkMapData;
 import com.mapsyncer.network.payload.SyncResponseWireCodec;
 import com.mapsyncer.network.payload.ClientMeta;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.ServerInstalledWireCodec;
 import com.mapsyncer.network.payload.SyncProgressPayload;
@@ -153,5 +155,40 @@ public class ForgePayloadAdapters {
 
     private static ChunkMapData decodeChunkMapData(FriendlyByteBuf buf) {
         return SyncResponseWireCodec.readChunk(buf);
+    }
+
+    // ===== 管理动作消息 =====
+
+    public static class ForgeAdminActionMessage {
+        private final AdminActionPayload data;
+
+        public ForgeAdminActionMessage(AdminActionPayload data) { this.data = data; }
+        public AdminActionPayload getData() { return data; }
+
+        public static void encode(ForgeAdminActionMessage msg, FriendlyByteBuf buf) {
+            buf.writeUtf(msg.data.action());
+            buf.writeUtf(msg.data.arg());
+        }
+
+        public static ForgeAdminActionMessage decode(FriendlyByteBuf buf) {
+            return new ForgeAdminActionMessage(new AdminActionPayload(buf.readUtf(), buf.readUtf()));
+        }
+    }
+
+    public static class ForgeAdminResultMessage {
+        private final AdminResultPayload data;
+
+        public ForgeAdminResultMessage(AdminResultPayload data) { this.data = data; }
+        public AdminResultPayload getData() { return data; }
+
+        public static void encode(ForgeAdminResultMessage msg, FriendlyByteBuf buf) {
+            buf.writeUtf(msg.data.action());
+            buf.writeBoolean(msg.data.ok());
+            buf.writeUtf(msg.data.message());
+        }
+
+        public static ForgeAdminResultMessage decode(FriendlyByteBuf buf) {
+            return new ForgeAdminResultMessage(new AdminResultPayload(buf.readUtf(), buf.readBoolean(), buf.readUtf()));
+        }
     }
 }

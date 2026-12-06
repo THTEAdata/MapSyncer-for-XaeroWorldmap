@@ -2,6 +2,8 @@ package com.mapsyncer;
 
 import com.mapsyncer.client.MapPacketHandler;
 import com.mapsyncer.client.MapPacketReceiver;
+import com.mapsyncer.client.MapSyncerCommand;
+import com.mapsyncer.client.ui.PauseMenuIntegration;
 import com.mapsyncer.config.ModConfig;
 import com.mapsyncer.network.NetworkManager;
 import com.mapsyncer.network.impl.ForgeNetworkHandler;
@@ -32,6 +34,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +47,11 @@ import org.slf4j.LoggerFactory;
  */
 @Mod(MapSyncer.MOD_ID)
 public class MapSyncer {
+
+    private static ForgeNetworkHandler networkHandler;
+
+    public static ForgeNetworkHandler getNetworkHandler() { return networkHandler; }
+
 
     public static final String MOD_ID = "mapsyncer";
     public static String VERSION = "unknown";
@@ -69,7 +77,7 @@ public class MapSyncer {
                 ModConfig.bindServerConfig(event.getConfig()));
 
         // 创建网络处理器实例
-        ForgeNetworkHandler networkHandler = new ForgeNetworkHandler();
+        networkHandler = new ForgeNetworkHandler();
         NetworkManager.initialize(networkHandler);
         LOGGER.info("NetworkManager initialized for Forge 1.20.1");
 
@@ -78,6 +86,7 @@ public class MapSyncer {
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             MapPacketReceiver.register(null);
+            PauseMenuIntegration.register();
             MinecraftForge.EVENT_BUS.register(ClientEventHandler.class);
             LOGGER.info("MapSyncer initialized (client mode, Forge 1.20.1)");
         }
@@ -90,6 +99,11 @@ public class MapSyncer {
 
     @EventBusSubscriber(value = Dist.CLIENT, bus = EventBusSubscriber.Bus.FORGE)
     public static class ClientEventHandler {
+        @SubscribeEvent
+        public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
+            MapSyncerCommand.registerClientCommands(event);
+        }
+
         @SubscribeEvent
         public static void onPlayerLoggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
             MapPacketReceiver.onDisconnect();

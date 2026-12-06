@@ -9,6 +9,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraft.client.Minecraft;
+import com.mapsyncer.client.ui.MapSyncerScreen;
 
 @EventBusSubscriber(value = Dist.CLIENT, bus = EventBusSubscriber.Bus.FORGE)
 public class MapSyncerCommand {
@@ -22,6 +24,12 @@ public class MapSyncerCommand {
                         .executes(ctx -> { MapSyncerCommandLogic.showHelp(true); return Command.SINGLE_SUCCESS; })
                         .then(net.minecraft.commands.Commands.literal("help")
                                 .executes(ctx -> { MapSyncerCommandLogic.showHelp(true); return Command.SINGLE_SUCCESS; }))
+                        .then(net.minecraft.commands.Commands.literal("ui")
+                                .executes(ctx -> {
+                                    Minecraft mc = Minecraft.getInstance();
+                                    mc.setScreen(new MapSyncerScreen(mc.screen));
+                                    return Command.SINGLE_SUCCESS;
+                                }))
                         .then(net.minecraft.commands.Commands.literal("sync")
                                 .executes(ctx -> MapSyncerCommandLogic.executeSyncCurrentDim())
                                 .then(net.minecraft.commands.Commands.literal("all")
