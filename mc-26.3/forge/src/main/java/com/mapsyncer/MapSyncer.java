@@ -1,6 +1,7 @@
 package com.mapsyncer;
 
 import com.mapsyncer.client.ClientJoinHandler;
+import com.mapsyncer.client.ui.PauseMenuIntegration;
 import com.mapsyncer.client.MapPacketHandler;
 import com.mapsyncer.client.MapPacketReceiver;
 import com.mapsyncer.client.MapSyncerCommand;
@@ -67,6 +68,7 @@ public class MapSyncer {
         if (FMLLoader.getDist().isClient()) {
             MapPacketReceiver.register();
             ClientJoinHandler.register();
+            PauseMenuIntegration.register();
             RegisterClientCommandsEvent.BUS.addListener(MapSyncerCommand::registerClientCommands);
             TickEvent.ClientTickEvent.Post.BUS.addListener(
                     event -> MapPacketHandler.drainPendingLoadQueue());

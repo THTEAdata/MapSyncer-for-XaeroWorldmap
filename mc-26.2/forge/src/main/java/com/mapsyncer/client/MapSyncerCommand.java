@@ -6,6 +6,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.resources.Identifier;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraft.client.Minecraft;
+import com.mapsyncer.client.ui.MapSyncerScreen;
 
 public class MapSyncerCommand {
 
@@ -17,6 +19,12 @@ public class MapSyncerCommand {
                         .executes(ctx -> { MapSyncerCommandLogic.showHelp(true); return Command.SINGLE_SUCCESS; })
                         .then(net.minecraft.commands.Commands.literal("help")
                                 .executes(ctx -> { MapSyncerCommandLogic.showHelp(true); return Command.SINGLE_SUCCESS; }))
+                        .then(net.minecraft.commands.Commands.literal("ui")
+                                .executes(ctx -> {
+                                    Minecraft mc = Minecraft.getInstance();
+                                    mc.setScreenAndShow(new MapSyncerScreen(null));
+                                    return Command.SINGLE_SUCCESS;
+                                }))
                         .then(net.minecraft.commands.Commands.literal("sync")
                                 .executes(ctx -> MapSyncerCommandLogic.executeSyncCurrentDim())
                                 .then(net.minecraft.commands.Commands.literal("all")

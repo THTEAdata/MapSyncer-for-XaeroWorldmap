@@ -3,6 +3,9 @@ package com.mapsyncer.network.impl;
 import com.mapsyncer.network.ForgePayloadAdapters;
 import com.mapsyncer.network.NetworkHandler;
 import com.mapsyncer.network.PayloadContext;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
+import com.mapsyncer.server.AdminServerHandler;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.SyncProgressPayload;
 import com.mapsyncer.network.payload.SyncRequestPayload;
@@ -11,6 +14,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
@@ -43,6 +47,7 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
     private BiConsumer<SyncProgressPayload, PayloadContext> syncProgressHandler;
     private BiConsumer<ServerInstalledPayload, PayloadContext> serverInstalledHandler;
     private BiConsumer<SyncRequestPayload, PayloadContext> syncRequestHandler;
+    private BiConsumer<AdminResultPayload, PayloadContext> adminResultHandler;
 
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -87,6 +92,35 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
                                 new PayloadContext(ctx));
                     }
                 });
+
+        register(ForgePayloadAdapters.ForgeAdminActionPayload.TYPE,
+                ForgePayloadAdapters.ForgeAdminActionPayload.STREAM_CODEC,
+                (payload, ctx) -> {
+                    ctx.setPacketHandled(true);
+                    ServerPlayer player = ctx.getSender();
+                    if (player == null) return;
+                    ctx.enqueueWork(() -> {
+                        var data = ((ForgePayloadAdapters.ForgeAdminActionPayload) payload).data();
+                        var result = AdminServerHandler.handle(player, data.action(), data.arg());
+                        player.sendSystemMessage(Component.literal("[MapSyncer] " + result.message()));
+                        Channel<CustomPacketPayload> out = channels.get(ForgePayloadAdapters.ForgeAdminResultPayload.TYPE);
+                        if (out != null) {
+                            out.send(new ForgePayloadAdapters.ForgeAdminResultPayload(
+                                    new AdminResultPayload(result.action(), result.ok(), result.message())),
+                                    player.connection.getConnection());
+                        }
+                    });
+                });
+
+        register(ForgePayloadAdapters.ForgeAdminResultPayload.TYPE,
+                ForgePayloadAdapters.ForgeAdminResultPayload.STREAM_CODEC,
+                (payload, ctx) -> {
+                    ctx.setPacketHandled(true);
+                    if (adminResultHandler != null) {
+                        adminResultHandler.accept(((ForgePayloadAdapters.ForgeAdminResultPayload) payload).data(),
+                                new PayloadContext(ctx));
+                    }
+                });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -104,6 +138,23 @@ public class ForgeNetworkHandler implements NetworkHandler<ServerPlayer, Object>
                 .build();
         channels.put(type, channel);
     }
+
+    /** 客户端发送管理动作 */
+    public void sendAdminAction(AdminActionPayload payload) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.getConnection() == null) return;
+        var connection = mc.getConnection().getConnection();
+        Channel<CustomPacketPayload> ch = channels.get(ForgePayloadAdapters.ForgeAdminActionPayload.TYPE);
+        if (ch != null && ch.isRemotePresent(connection)) {
+            ch.send(new ForgePayloadAdapters.ForgeAdminActionPayload(payload), connection);
+        }
+    }
+
+    public void setAdminResultHandler(BiConsumer<AdminResultPayload, PayloadContext> handler) {
+        this.adminResultHandler = handler;
+    }
+
+    public BiConsumer<AdminResultPayload, PayloadContext> getAdminResultHandler() { return adminResultHandler; }
 
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})

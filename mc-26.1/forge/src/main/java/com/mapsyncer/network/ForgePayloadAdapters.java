@@ -4,6 +4,8 @@ import com.mapsyncer.MapSyncer;
 import com.mapsyncer.network.payload.ChunkMapData;
 import com.mapsyncer.network.payload.SyncResponseWireCodec;
 import com.mapsyncer.network.payload.ClientMeta;
+import com.mapsyncer.network.payload.AdminActionPayload;
+import com.mapsyncer.network.payload.AdminResultPayload;
 import com.mapsyncer.network.payload.ServerInstalledPayload;
 import com.mapsyncer.network.payload.ServerInstalledWireCodec;
 import com.mapsyncer.network.payload.SyncProgressPayload;
@@ -159,5 +161,33 @@ public class ForgePayloadAdapters {
 
     private static ChunkMapData decodeChunkMapData(RegistryFriendlyByteBuf buf) {
         return SyncResponseWireCodec.readChunk(buf);
+    }
+
+    // ===== 管理动作适配器 =====
+
+    public record ForgeAdminActionPayload(AdminActionPayload data) implements CustomPacketPayload {
+        public static final Type<ForgeAdminActionPayload> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, AdminActionPayload.ID));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, ForgeAdminActionPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> { buf.writeUtf(p.data().action()); buf.writeUtf(p.data().arg()); },
+                buf -> new ForgeAdminActionPayload(new AdminActionPayload(buf.readUtf(), buf.readUtf()))
+            );
+
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record ForgeAdminResultPayload(AdminResultPayload data) implements CustomPacketPayload {
+        public static final Type<ForgeAdminResultPayload> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath(MapSyncer.MOD_ID, AdminResultPayload.ID));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, ForgeAdminResultPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> { buf.writeUtf(p.data().action()); buf.writeBoolean(p.data().ok()); buf.writeUtf(p.data().message()); },
+                buf -> new ForgeAdminResultPayload(new AdminResultPayload(buf.readUtf(), buf.readBoolean(), buf.readUtf()))
+            );
+
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 }
